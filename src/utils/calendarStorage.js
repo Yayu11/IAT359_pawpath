@@ -23,6 +23,7 @@ function getUserId() {
   return user.uid;
 }
 
+// ------------------ Date & Time format ------------------------
 // Stores dates as YYYY-MM-DD
 export function formatDate(date) {
   const year = date.getFullYear();
@@ -33,6 +34,7 @@ export function formatDate(date) {
 }
 
 //Aviod timezone shifts when reading  YYY-MM-DD
+// Storage format to Date object
 export function parseDate(dateString) {
   const [year, month, day] = dateString.split("-").map(Number);
   return new Date(year, month - 1, day);
@@ -44,6 +46,20 @@ export function formatDisplayDate(dateString) {
     month: "short",
     year: "numeric",
   });
+}
+
+// Time Convert stored 24-hour time into 12-hour display format
+export function formatDisplayTime(time) {
+  if (!time) {
+    return "Time unavailable";
+  }
+
+  const [hours, minutes] = time.split(":").map(Number);
+
+  const period = hours >= 12 ? "PM" : "AM";
+  const displayHours = hours % 12 || 12;
+
+  return `${displayHours}:${String(minutes).padStart(2, "0")} ${period}`;
 }
 
 // ------------------Walk Plan Data Storage-------------------------
