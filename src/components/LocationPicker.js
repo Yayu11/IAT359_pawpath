@@ -29,7 +29,12 @@ import {
   calculateDistance,
 } from "../utils/favouriteStorage";
 
-export default function LocationPicker({ visible, onClose, onSelectLocation }) {
+export default function LocationPicker({
+  visible,
+  onClose,
+  onSelectLocation,
+  returnPlaceObject = false,
+}) {
   // --------------------------------------------------
   // Search and filter states
   const [searchText, setSearchText] = useState("");
@@ -257,8 +262,16 @@ export default function LocationPicker({ visible, onClose, onSelectLocation }) {
       return;
     }
 
-    // Update location state in the parent screen
-    onSelectLocation(place.name);
+    // Return a place object for PlanWalkScreen
+    if (returnPlaceObject) {
+      onSelectLocation({
+        name: place.name,
+        placeId: place.id,
+      });
+    } else {
+      // Keep existing behaviour for CreateMemoryScreen
+      onSelectLocation(place.name);
+    }
 
     // Close the modal
     onClose();
@@ -271,7 +284,14 @@ export default function LocationPicker({ visible, onClose, onSelectLocation }) {
 
     if (!manualLocation) return;
 
-    onSelectLocation(manualLocation);
+    if (returnPlaceObject) {
+      onSelectLocation({
+        name: manualLocation,
+        placeId: null,
+      });
+    } else {
+      onSelectLocation(manualLocation);
+    }
 
     onClose();
   }
@@ -383,7 +403,7 @@ export default function LocationPicker({ visible, onClose, onSelectLocation }) {
   }
 
   // --------------------------------------------------
-  // Modal UI
+  // UI
   return (
     <Modal
       visible={visible}

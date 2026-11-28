@@ -19,6 +19,7 @@ import {
   getMemories,
   getWalkPlans,
   parseDate,
+  formatDisplayTime,
 } from "../../utils/calendarStorage";
 
 export default function CalendarScreen({ navigation }) {
@@ -90,7 +91,6 @@ export default function CalendarScreen({ navigation }) {
   // Open CreateMemoryScreen or PlanWalkScreen
   function openCreateScreen(screenName) {
     setShowMenu(false);
-    // navigation.navigate(screenName);
     if (screenName === "PlanWalk") {
       navigation.navigate("PlanWalk", {
         from: "Calendar",
@@ -128,7 +128,7 @@ export default function CalendarScreen({ navigation }) {
         </View>
 
         {/* Scheduled time */}
-        <Text style={styles.planTime}>{item.time}</Text>
+        <Text style={styles.planTime}>{formatDisplayTime(item.time)}</Text>
       </Pressable>
     );
   }
@@ -136,7 +136,7 @@ export default function CalendarScreen({ navigation }) {
   // UI
   return (
     <View style={styles.container}>
-      {/*FlatList replaces ScrollView */}
+      {/*FlatList for CalendarScreen */}
       <FlatList
         data={upcomingPlans}
         keyExtractor={(item) => item.id}
@@ -270,7 +270,8 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
 
-  // Walk plan card
+  //------------------------------------
+  // Walk plan card in "Upcoming plans" section
   planCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -325,6 +326,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
 
+  //------------------------------------
   // Bottom modal
   modalOverlay: {
     flex: 1,

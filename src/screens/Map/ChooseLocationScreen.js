@@ -462,18 +462,6 @@ const styles = StyleSheet.create({
     color: "#222",
   },
 
-  // detailsRow: {
-  //   flexDirection: "row",
-  //   flexWrap: "wrap",
-  //   gap: 7,
-  // },
-
-  // detailText: {
-  //   fontFamily: "PawPath-Regular",
-  //   fontSize: 10,
-  //   color: "#444",
-  // },
-
   heartButton: {
     alignSelf: "flex-start",
     borderWidth: 1,

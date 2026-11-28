@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
+
 // timer picker (Scroll UI)
 import DateTimePicker from "@react-native-community/datetimepicker";
 
@@ -27,6 +28,7 @@ import {
   getWalkPlanById,
   saveWalkPlan,
   updateWalkPlan,
+  formatDisplayTime,
 } from "../../utils/calendarStorage";
 
 export default function PlanWalkScreen({ navigation, route }) {
@@ -39,18 +41,18 @@ export default function PlanWalkScreen({ navigation, route }) {
   //Form Data State
   const [title, setTitle] = useState("");
   const [location, setLocation] = useState("");
+  const [placeId, setPlaceId] = useState(null); // Store the selected Google Place ID
   const [date, setDate] = useState(formatDate(new Date()));
   const [time, setTime] = useState(""); // time as 24-hour format for Firestore
-  const [selectedTime, setSelectedTime] = useState(new Date()); // NEW: Date object used by native DateTimePicker
+  const [selectedTime, setSelectedTime] = useState(new Date()); // Date object used by native DateTimePicker
   const [reminder, setReminder] = useState(false);
 
   //UI State
   const [showCalendar, setShowCalendar] = useState(false);
-  const [showTimePicker, setShowTimePicker] = useState(false); // NEW: Controls whether native time picker is visible
+  const [showTimePicker, setShowTimePicker] = useState(false); // Controls whether native time picker is visible
+  const [showLocationPicker, setShowLocationPicker] = useState(false); // Location picker visibility
   const [loading, setLoading] = useState(false);
   const [initializing, setIntializing] = useState(true);
-  // Location picker visibility
-  const [showLocationPicker, setShowLocationPicker] = useState(false);
 
   // Convert Date object into HH:MM (24-hour format)
   function formatTime(dateObject) {
@@ -60,7 +62,8 @@ export default function PlanWalkScreen({ navigation, route }) {
     return `${hours}:${minutes}`;
   }
 
-  // Convert stored HH:MM to Date object" Used to restore the selected time when editing
+  // Convert stored HH:MM to Date object"
+  // Used to restore the selected time when editing
   function parseTime(timeString) {
     const [hours, minutes] = timeString.split(":").map(Number);
 
@@ -68,18 +71,6 @@ export default function PlanWalkScreen({ navigation, route }) {
     result.setHours(hours, minutes, 0, 0);
 
     return result;
-  }
-
-  //Convert 24-hour time into AM/PM for UI ("14:30" -> "2:30 PM")
-  function formatDisplayTime(timeString) {
-    if (!timeString) return "Select Time";
-
-    const [hours, minutes] = timeString.split(":").map(Number);
-
-    const period = hours >= 12 ? "PM" : "AM";
-    const displayHour = hours % 12 || 12;
-
-    return `${displayHour}:${String(minutes).padStart(2, "0")} ${period}`;
   }
 
   // onValueChange handles time selection
@@ -119,8 +110,11 @@ export default function PlanWalkScreen({ navigation, route }) {
           }
 
           if (active) {
-            setTitle(plan.title);
-            setLocation(plan.location);
+            setTitle(plan.title || "");
+            setLocation(plan.location || "");
+
+            // Restore the previously saved Place ID
+            setPlaceId(plan.placeId ?? null);
             setDate(plan.date || formatDate(new Date()));
             setTime(plan.time || "");
             if (plan.time) {
@@ -202,6 +196,7 @@ export default function PlanWalkScreen({ navigation, route }) {
     const planData = {
       title: title.trim(),
       location: location.trim(),
+      placeId,
       date,
       time: time.trim(),
       reminder,
@@ -260,11 +255,7 @@ export default function PlanWalkScreen({ navigation, route }) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <Pressable
-            style={styles.backButton}
-            // onPress={() => navigation.goBack()}
-            onPress={handleGoBack}
-          >
+          <Pressable style={styles.backButton} onPress={handleGoBack}>
             <Ionicons name="arrow-back" size={19} color="#333" />
             <Text style={styles.backText}>Back</Text>
           </Pressable>
@@ -350,7 +341,9 @@ export default function PlanWalkScreen({ navigation, route }) {
             <Text style={styles.rowLabel}>Time</Text>
 
             <View style={styles.rowRight}>
-              <Text style={styles.rowValue}>{formatDisplayTime(time)}</Text>
+              <Text style={styles.rowValue}>
+                {time ? formatDisplayTime(time) : "Select Time"}
+              </Text>
 
               <Ionicons
                 name={showTimePicker ? "chevron-up" : "chevron-down"}
@@ -360,7 +353,8 @@ export default function PlanWalkScreen({ navigation, route }) {
             </View>
           </Pressable>
 
-          {/* NEW: Native time picker */}
+          {/* Native time picker */}
+          {/* documentation: https://github.com/react-native-datetimepicker/datetimepicker#usage */}
           {showTimePicker && (
             <View style={styles.timePickerContainer}>
               <DateTimePicker
@@ -375,18 +369,26 @@ export default function PlanWalkScreen({ navigation, route }) {
           )}
 
           {/* Reminder */}
-          <View style={styles.selectionRow}>
-            <Text style={styles.rowLabel}>Reminder</Text>
-            <Switch
-              value={reminder}
-              onValueChange={handleReminderChange}
-              disabled={initializing}
-              trackColor={{
-                false: "#B7B7B7",
-                true: "#D4D88E",
-              }}
-              thumbColor="#FEFCFA"
-            />
+          <View style={styles.reminderContainer}>
+            <View style={styles.reminderRow}>
+              <Text style={styles.rowLabel}>Reminder</Text>
+
+              <Switch
+                value={reminder}
+                onValueChange={handleReminderChange}
+                disabled={initializing}
+                trackColor={{
+                  false: "#B7B7B7",
+                  true: "#D4D88E",
+                }}
+                thumbColor="#FEFCFA"
+              />
+            </View>
+
+            {/* Reminder description */}
+            <Text style={styles.reminderButtonTextDes}>
+              Preference only. Automatic notifications are not yet supported.
+            </Text>
           </View>
         </View>
 
@@ -420,7 +422,13 @@ export default function PlanWalkScreen({ navigation, route }) {
         <LocationPicker
           visible={showLocationPicker}
           onClose={() => setShowLocationPicker(false)}
-          onSelectLocation={setLocation}
+          // Request location name and Place ID
+          returnPlaceObject={true}
+          onSelectLocation={(selectedPlace) => {
+            setLocation(selectedPlace.name);
+
+            setPlaceId(selectedPlace.placeId ?? null);
+          }}
         />
       )}
     </KeyboardAvoidingView>
@@ -523,14 +531,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#000",
   },
-  // NEW: Container for native time picker
+  //Container for native time picker
   timePickerContainer: {
     backgroundColor: "rgba(207,229,263,0.6)",
     borderRadius: 10,
     padding: 12,
   },
 
-  // NEW: Done button for iOS
+  // Done button for iOS
   timeDoneButton: {
     alignSelf: "flex-end",
     backgroundColor: "#D4D88E",
@@ -540,7 +548,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
 
-  // NEW: Done button text
+  // Done button text
   timeDoneText: {
     fontFamily: "PawPath-SemiBold",
     fontSize: 13,
@@ -556,6 +564,29 @@ const styles = StyleSheet.create({
     padding: 15,
     alignItems: "center",
   },
+  // Reminder box
+  reminderContainer: {
+    backgroundColor: "#CFE5FD",
+    borderRadius: 6,
+    padding: 15,
+    gap: 6,
+  },
+
+  // Reminder label and toggle
+  reminderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  // Reminder description
+  reminderButtonTextDes: {
+    fontFamily: "PawPath-Regular",
+    fontSize: 11,
+    color: "#555555",
+    lineHeight: 17,
+  },
+
   discardButton: {
     borderWidth: 2,
     borderColor: "#D4D88E",
