@@ -115,23 +115,6 @@ export default function HomeScreen({ navigation }) {
     fetchWeather();
   }, []);
 
-  // rendering logic
-  // if (loading) {
-  //   return (
-  //     <View style={styles.container}>
-  //       <ActivityIndicator size="large" color="#0000ff" />
-  //     </View>
-  //   );
-  // }
-
-  // if (error) {
-  //   return (
-  //     <View style={styles.container}>
-  //       <Text style={styles.errorText}>Error: {error}</Text>
-  //     </View>
-  //   );
-  // }
-
   // --------------------------------------------------
   //  Retrieve nearby parks and trails
   const fetchNearbyPlaces = useCallback(async () => {

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View, Pressable } from "react-native";
 
-export default function LogWalkScreen({ navigation }) {
+export default function LogWalkScreen({ navigation, route }) {
   const [title, setTitle] = useState("");
-  const [distance, setDistance] = useState("");
-  const [time, setTime] = useState("");
+  const [distance, setDistance] = useState(route.params?.distance ?? "");
+  const [time, setTime] = useState(route.params?.time ?? "");
   const [breaks, setBreaks] = useState("");
   const [behaviour, setBehaviour] = useState("");
 
@@ -58,7 +58,10 @@ export default function LogWalkScreen({ navigation }) {
         />
 
         <View style={styles.buttonContainer}>
-          <Pressable style={styles.saveActivityButton}>
+          <Pressable
+            style={styles.saveActivityButton}
+            onPress={() => navigation.navigate("Profile")}
+          >
             <Text style={styles.buttonText}> Save Activity</Text>
           </Pressable>
           <Pressable
@@ -93,7 +96,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   input: {
-    backgroundColor: "#F1F1F1",
+    backgroundColor: "#CFE5FD",
     borderRadius: 5,
     padding: 20,
     marginRight: 10,
