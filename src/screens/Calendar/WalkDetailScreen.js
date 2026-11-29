@@ -17,6 +17,9 @@ import {
 
 import { firebase_functions } from "../../firebaseConfig";
 
+// Appearance
+import { useTheme } from "../../utils/ThemeContext";
+
 // Shared components
 import PlacePhoto from "../../components/PlacePhoto";
 import PlaceInfo from "../../components/PlaceInfo";
@@ -36,6 +39,10 @@ import {
 } from "../../utils/weatherService";
 
 export default function WalkDetailScreen({ navigation, route }) {
+  // Appearance
+  const { colors, isDarkMode } = useTheme();
+  const styles = createStyles(colors, isDarkMode);
+
   const planId = route.params?.planId;
 
   // --------------------------------------------------
@@ -275,7 +282,7 @@ export default function WalkDetailScreen({ navigation, route }) {
   if (loading) {
     return (
       <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#8F9E42" />
+        <ActivityIndicator size="large" color={colors.activeTint} />
       </View>
     );
   }
@@ -311,7 +318,11 @@ export default function WalkDetailScreen({ navigation, route }) {
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >
-            <Ionicons name="arrow-back" size={19} color="#333" />
+            <Ionicons
+              name="arrow-back"
+              size={19}
+              color={isDarkMode ? colors.text : "#333"}
+            />
 
             <Text style={styles.backText}>Back</Text>
           </Pressable>
@@ -332,7 +343,6 @@ export default function WalkDetailScreen({ navigation, route }) {
         <Text style={styles.title}>{plan.title}</Text>
 
         {/* Date, time and weather forecast */}
-
         <View style={styles.scheduleContainer}>
           {/* Date and time card */}
           <View style={styles.dateCard}>
@@ -345,7 +355,7 @@ export default function WalkDetailScreen({ navigation, route }) {
           <View style={styles.weatherCard}>
             {loadingWeather ? (
               <View style={styles.weatherStatus}>
-                <ActivityIndicator size="small" color="#8F9E42" />
+                <ActivityIndicator size="small" color={colors.activeTint} />
 
                 <Text style={styles.smallText}>Loading forecast...</Text>
               </View>
@@ -376,7 +386,11 @@ export default function WalkDetailScreen({ navigation, route }) {
               </>
             ) : (
               <View style={styles.weatherStatus}>
-                <Ionicons name="cloud-offline-outline" size={28} color="#999" />
+                <Ionicons
+                  name="cloud-offline-outline"
+                  size={28}
+                  color={isDarkMode ? colors.secondaryText : "#999"}
+                />
 
                 <Text style={styles.smallText}>
                   {weatherError || "Select a listed place for a forecast."}
@@ -390,7 +404,7 @@ export default function WalkDetailScreen({ navigation, route }) {
         <View style={styles.imageContainer}>
           {loadingPlace ? (
             <>
-              <ActivityIndicator size="large" color="#8F9E42" />
+              <ActivityIndicator size="large" color={colors.activeTint} />
 
               <Text style={styles.smallText}>Loading location...</Text>
             </>
@@ -400,7 +414,11 @@ export default function WalkDetailScreen({ navigation, route }) {
           ) : (
             // Fallback for manually entered locations
             <>
-              <Ionicons name="image-outline" size={40} color="#8F9E42" />
+              <Ionicons
+                name="image-outline"
+                size={40}
+                color={colors.activeTint}
+              />
 
               <Text style={styles.smallText}>Location photo unavailable</Text>
             </>
@@ -432,7 +450,11 @@ export default function WalkDetailScreen({ navigation, route }) {
         {/* Reminder status */}
         <View style={styles.reminderCard}>
           <View style={styles.detailRow}>
-            <Ionicons name="notifications-outline" size={22} color="#333" />
+            <Ionicons
+              name="notifications-outline"
+              size={22}
+              color={isDarkMode ? colors.text : "#333"}
+            />
 
             <Text style={styles.detailText}>
               Reminder: {plan.reminder ? "On" : "Off"}
@@ -455,243 +477,250 @@ export default function WalkDetailScreen({ navigation, route }) {
 }
 
 // --------------------------------------------------
-// Styling
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-  },
+// Dynamic styling based on Light Mode or Dark Mode
+const createStyles = (colors, isDarkMode) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
 
-  centerContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#FEFCFA",
-    gap: 15,
-  },
+    centerContainer: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: colors.background,
+      gap: 15,
+    },
 
-  content: {
-    paddingHorizontal: 25,
-    paddingTop: 75,
-    paddingBottom: 40,
-  },
+    content: {
+      paddingHorizontal: 25,
+      paddingTop: 75,
+      paddingBottom: 40,
+    },
 
-  // --------------------------------------------------
-  // Original header styling
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 50,
-  },
+    // --------------------------------------------------
+    // Original header styling
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 50,
+    },
 
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
+    backButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+    },
 
-  backText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-  },
+    backText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: colors.text,
+    },
 
-  editButton: {
-    backgroundColor: "#D4D88E",
-    paddingHorizontal: 22,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
+    editButton: {
+      backgroundColor: colors.green,
+      paddingHorizontal: 22,
+      paddingVertical: 8,
+      borderRadius: 20,
+    },
 
-  editText: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 13,
-  },
+    editText: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 13,
+      color: colors.cardText,
+    },
 
-  title: {
-    fontFamily: "PawPath-Bold",
-    fontSize: 23,
-    marginBottom: 25,
-  },
+    title: {
+      fontFamily: "PawPath-Bold",
+      fontSize: 23,
+      marginBottom: 25,
+      color: colors.text,
+    },
 
-  // --------------------------------------------------
-  // Date and weather section
-  scheduleContainer: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 15,
-    marginBottom: 30,
-  },
+    // --------------------------------------------------
+    // Date and weather section
+    scheduleContainer: {
+      flexDirection: "row",
+      alignItems: "stretch",
+      gap: 15,
+      marginBottom: 30,
+    },
 
-  dateCard: {
-    flex: 1,
-    backgroundColor: "#EAF3FD",
-    borderLeftWidth: 5,
-    borderLeftColor: "#CFE5FD",
-    padding: 12,
-    justifyContent: "center",
-    gap: 4,
-  },
+    dateCard: {
+      flex: 1,
+      backgroundColor: isDarkMode ? "#30465B" : "#EAF3FD",
+      borderLeftWidth: 5,
+      borderLeftColor: "#CFE5FD",
+      padding: 12,
+      justifyContent: "center",
+      gap: 4,
+    },
 
-  dateText: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 14,
-    color: "#333",
-  },
+    dateText: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 14,
+      color: isDarkMode ? colors.text : "#333",
+    },
 
-  timeText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-    color: "#333",
-  },
+    timeText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: isDarkMode ? colors.text : "#333",
+    },
 
-  // --------------------------------------------------
-  // Weather styling
-  weatherCard: {
-    flex: 1,
-    justifyContent: "center",
-    gap: 4,
-  },
+    // --------------------------------------------------
+    // Weather styling
+    weatherCard: {
+      flex: 1,
+      justifyContent: "center",
+      gap: 4,
+    },
 
-  weatherRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: 6,
-  },
+    weatherRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      flexWrap: "wrap",
+      gap: 6,
+    },
 
-  temperature: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 28,
-    color: "#333",
-  },
+    temperature: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 28,
+      color: isDarkMode ? colors.text : "#333",
+    },
 
-  weatherDescription: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 12,
-    color: "#333",
-  },
+    weatherDescription: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#333",
+    },
 
-  weatherStatus: {
-    justifyContent: "center",
-    alignItems: "flex-start",
-    gap: 6,
-  },
+    weatherStatus: {
+      justifyContent: "center",
+      alignItems: "flex-start",
+      gap: 6,
+    },
 
-  smallText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 11,
-    color: "#555",
-    lineHeight: 17,
-  },
+    smallText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: isDarkMode ? colors.text : "#555",
+      lineHeight: 17,
+    },
 
-  // --------------------------------------------------
-  // Location photo styling
-  imageContainer: {
-    width: "100%",
-    height: 170,
-    borderRadius: 8,
-    overflow: "hidden",
-    backgroundColor: "#EAF3FD",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 8,
-  },
+    // --------------------------------------------------
+    // Location photo styling
+    imageContainer: {
+      width: "100%",
+      height: 170,
+      borderRadius: 8,
+      overflow: "hidden",
+      backgroundColor: isDarkMode ? "#30465B" : "#EAF3FD",
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 8,
+    },
 
-  placeImage: {
-    width: "100%",
-    height: "100%",
-  },
+    placeImage: {
+      width: "100%",
+      height: "100%",
+    },
 
-  // --------------------------------------------------
-  // Location information styling
-  locationRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 12,
-    marginTop: 14,
-    marginBottom: 25,
-  },
+    // --------------------------------------------------
+    // Location information styling
+    locationRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      justifyContent: "space-between",
+      gap: 12,
+      marginTop: 14,
+      marginBottom: 25,
+    },
 
-  locationInfo: {
-    flex: 1,
-    gap: 4,
-  },
+    locationInfo: {
+      flex: 1,
+      gap: 4,
+    },
 
-  locationName: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 16,
-    color: "#333",
-  },
+    locationName: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 16,
+      color: isDarkMode ? colors.text : "#333",
+    },
 
-  directionButton: {
-    backgroundColor: "#D4D88E",
-    borderRadius: 10,
-    paddingHorizontal: 15,
-    paddingVertical: 11,
-    justifyContent: "center",
-    alignItems: "center",
-  },
+    directionButton: {
+      backgroundColor: colors.green,
+      borderRadius: 10,
+      paddingHorizontal: 15,
+      paddingVertical: 11,
+      justifyContent: "center",
+      alignItems: "center",
+    },
 
-  directionText: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 12,
-    color: "#333",
-  },
+    directionText: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 12,
+      color: "#333",
+    },
 
-  // --------------------------------------------------
-  // Reminder styling
-  reminderCard: {
-    backgroundColor: "#CFE5FD",
-    borderRadius: 10,
-    padding: 15,
-    gap: 8,
-  },
+    // --------------------------------------------------
+    // Reminder styling
+    reminderCard: {
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      borderRadius: 10,
+      padding: 15,
+      gap: 8,
+    },
 
-  detailRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
+    detailRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
 
-  detailText: {
-    flex: 1,
-    fontFamily: "PawPath-Regular",
-    fontSize: 15,
-  },
+    detailText: {
+      flex: 1,
+      fontFamily: "PawPath-Regular",
+      fontSize: 15,
+      color: colors.text,
+    },
 
-  reminderDescription: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 11,
-    color: "#555",
-    lineHeight: 17,
-    marginLeft: 34,
-  },
+    reminderDescription: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: isDarkMode ? colors.text : "#555",
+      lineHeight: 17,
+      marginLeft: 34,
+    },
 
-  // --------------------------------------------------
-  // Original Delete Plan button styling
-  deleteButton: {
-    marginTop: 45,
-    borderWidth: 2,
-    borderColor: "#D4D88E",
-    borderRadius: 10,
-    padding: 15,
-    alignItems: "center",
-  },
+    // --------------------------------------------------
+    // Original Delete Plan button styling
+    deleteButton: {
+      marginTop: 45,
+      borderWidth: 2,
+      borderColor: colors.green,
+      borderRadius: 10,
+      padding: 15,
+      alignItems: "center",
+    },
 
-  deleteText: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 15,
-  },
+    deleteText: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 15,
+      color: colors.text,
+    },
 
-  emptyText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 16,
-  },
+    emptyText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 16,
+      color: colors.text,
+    },
 
-  linkText: {
-    fontFamily: "PawPath-Medium",
-    color: "#8F9E42",
-  },
-});
+    linkText: {
+      fontFamily: "PawPath-Medium",
+      color: colors.activeTint,
+    },
+  });

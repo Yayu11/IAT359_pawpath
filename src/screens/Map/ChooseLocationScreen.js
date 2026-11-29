@@ -13,6 +13,10 @@ import {
   View,
 } from "react-native";
 
+// Appearance
+import { useTheme } from "../../utils/ThemeContext";
+
+// Shared components
 import PlacePhoto from "../../components/PlacePhoto";
 import PlaceInfo from "../../components/PlaceInfo";
 
@@ -26,10 +30,14 @@ import {
 const EMPTY_PLACES = [];
 
 export default function ChooseLocationScreen({ navigation, route }) {
-  //  Get real park data passed through navigation
+  // Appearance
+  const { colors, isDarkMode } = useTheme();
+  const styles = createStyles(colors, isDarkMode);
+
+  // Get real park data passed through navigation
   const places = route.params?.places ?? EMPTY_PLACES;
 
-  //Get the search area's coordinates
+  // Get the search area's coordinates
   const searchCenter = route.params?.searchCenter ?? null;
 
   const [searchText, setSearchText] = useState("");
@@ -74,6 +82,7 @@ export default function ChooseLocationScreen({ navigation, route }) {
           }
         } catch (error) {
           console.log("Favourite error:", error);
+
           if (active) {
             Alert.alert("Error", "Unable to load favourites.");
           }
@@ -139,10 +148,13 @@ export default function ChooseLocationScreen({ navigation, route }) {
     }, [filter, places, searchCenter]),
   );
 
+  // --------------------------------------------------
   // Save or remove a place
   async function toggleFavourite(place) {
     // Prevent duplicate save/remove requests
-    if (updatingId !== null || loadingFavourites || loadingSaved) return;
+    if (updatingId !== null || loadingFavourites || loadingSaved) {
+      return;
+    }
 
     try {
       setUpdatingId(place.id);
@@ -151,6 +163,7 @@ export default function ChooseLocationScreen({ navigation, route }) {
         await removeFavourite(place.id);
 
         setSavedIds((previous) => previous.filter((id) => id !== place.id));
+
         setSavedPlaces((previous) =>
           previous.filter((item) => item.id !== place.id),
         );
@@ -158,6 +171,7 @@ export default function ChooseLocationScreen({ navigation, route }) {
         await saveFavourite(place);
 
         setSavedIds((previous) => [...previous, place.id]);
+
         setSavedPlaces((previous) => [...previous, place]);
       }
     } catch (error) {
@@ -172,7 +186,7 @@ export default function ChooseLocationScreen({ navigation, route }) {
   // including places outside the current search area.
   const availablePlaces = filter === "Saved" ? savedPlaces : places;
 
-  // Filter sample places by search text and type
+  // Filter places by search text and type
   const filteredPlaces = availablePlaces.filter((place) => {
     // Search by place name
     const matchesSearch = place.name
@@ -208,7 +222,7 @@ export default function ChooseLocationScreen({ navigation, route }) {
   }
 
   // --------------------------------------------------
-  //  Render an individual place
+  // Render an individual place
   function renderPlace({ item: place }) {
     const isSaved = savedIds.includes(place.id);
 
@@ -239,7 +253,7 @@ export default function ChooseLocationScreen({ navigation, route }) {
           </View>
         </Pressable>
 
-        {/* favourite button */}
+        {/* Favourite button */}
         <Pressable
           style={styles.heartButton}
           onPress={() => toggleFavourite(place)}
@@ -248,7 +262,7 @@ export default function ChooseLocationScreen({ navigation, route }) {
           <Ionicons
             name={isSaved ? "heart" : "heart-outline"}
             size={19}
-            color={isSaved ? "#F46C6C" : "#333"}
+            color={isSaved ? "#F46C6C" : isDarkMode ? colors.text : "#333"}
           />
         </Pressable>
       </View>
@@ -270,12 +284,16 @@ export default function ChooseLocationScreen({ navigation, route }) {
 
       {/* Search input */}
       <View style={styles.searchBar}>
-        <Ionicons name="search" size={18} color="#AAA" />
+        <Ionicons
+          name="search"
+          size={18}
+          color={isDarkMode ? colors.placeholder : "#AAA"}
+        />
 
         <TextInput
           style={styles.searchInput}
           placeholder="Search for location"
-          placeholderTextColor="#AAA"
+          placeholderTextColor={isDarkMode ? colors.placeholder : "#AAA"}
           value={searchText}
           onChangeText={setSearchText}
         />
@@ -288,11 +306,16 @@ export default function ChooseLocationScreen({ navigation, route }) {
             key={item}
             style={[
               styles.filterButton,
-              filter === item && styles.activeFilter, //only apply when one of the filter is selected
+              filter === item && styles.activeFilter,
             ]}
             onPress={() => setFilter(item)}
           >
-            <Text style={styles.filterText}>
+            <Text
+              style={[
+                styles.filterText,
+                filter === item && styles.activeFilterText,
+              ]}
+            >
               {item === "Park"
                 ? "Parks"
                 : item === "Trail"
@@ -310,7 +333,11 @@ export default function ChooseLocationScreen({ navigation, route }) {
 
       {/* Places list */}
       {filter === "Saved" && (loadingSaved || loadingFavourites) ? (
-        <ActivityIndicator size="large" color="#8F9E42" style={styles.loader} />
+        <ActivityIndicator
+          size="large"
+          color={colors.activeTint}
+          style={styles.loader}
+        />
       ) : filter === "Saved" && savedError ? (
         <Text style={styles.emptyText}>{savedError}</Text>
       ) : (
@@ -328,6 +355,7 @@ export default function ChooseLocationScreen({ navigation, route }) {
             updatingId,
             visibleIds,
             loadingFavourites,
+            isDarkMode,
           }}
           initialNumToRender={6}
           maxToRenderPerBatch={6}
@@ -341,139 +369,166 @@ export default function ChooseLocationScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-    paddingHorizontal: 28,
-  },
+// --------------------------------------------------
+// Dynamic styles based on Light Mode or Dark Mode
+const createStyles = (colors, isDarkMode) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+      paddingHorizontal: 28,
+    },
 
-  header: {
-    paddingTop: 55,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 25,
-    height: 100,
-  },
+    header: {
+      paddingTop: 55,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 25,
+      height: 100,
+    },
 
-  closeButton: {
-    position: "absolute",
-    left: 0,
-    top: 57,
-    backgroundColor: "#D4D88E",
-    borderRadius: 30,
-    width: 45,
-    height: 45,
-    justifyContent: "center",
-    alignItems: "center",
-  },
+    // Close button
+    closeButton: {
+      position: "absolute",
+      left: 0,
+      top: 57,
+      backgroundColor: colors.green,
+      borderRadius: 30,
+      width: 45,
+      height: 45,
+      justifyContent: "center",
+      alignItems: "center",
+    },
 
-  title: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 18,
-    color: "#222",
-  },
+    title: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 18,
+      color: isDarkMode ? colors.text : "#222",
+    },
 
-  searchBar: {
-    height: 45,
-    borderWidth: 1,
-    borderColor: "#B5BA74",
-    borderRadius: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 15,
-    gap: 10,
-    marginBottom: 18,
-  },
+    // --------------------------------------------------
+    // Search bar styling
+    searchBar: {
+      height: 45,
+      borderWidth: 1,
+      borderColor: isDarkMode ? colors.green : "#B5BA74",
+      backgroundColor: isDarkMode ? colors.input : colors.background,
+      borderRadius: 8,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 15,
+      gap: 10,
+      marginBottom: 18,
+    },
 
-  searchInput: {
-    flex: 1,
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-  },
+    searchInput: {
+      flex: 1,
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: colors.text,
+    },
 
-  filterRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginBottom: 20,
-  },
+    // --------------------------------------------------
+    // Filter buttons styling
+    filterRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 6,
+      marginBottom: 20,
+    },
 
-  filterButton: {
-    borderWidth: 1,
-    borderColor: "#555",
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
+    filterButton: {
+      borderWidth: 1,
+      borderColor: isDarkMode ? "#777" : "#555",
+      borderRadius: 20,
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+    },
 
-  activeFilter: {
-    backgroundColor: "#D4D88E",
-    borderColor: "#D4D88E",
-  },
+    // Selected filter background
+    activeFilter: {
+      backgroundColor: colors.green,
+      borderColor: colors.green,
+    },
 
-  filterText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 11,
-    color: "#333",
-  },
+    // Unselected filter text
+    filterText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: isDarkMode ? colors.text : "#333",
+    },
 
-  list: {
-    paddingBottom: 35,
-  },
+    // Selected filter text
+    activeFilterText: {
+      color: "#333",
+    },
 
-  placeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: "#CCC",
-    gap: 10,
-  },
+    // --------------------------------------------------
+    // Places list styling
+    list: {
+      paddingBottom: 35,
+    },
 
-  placeImage: {
-    width: 70,
-    height: 65,
-    borderRadius: 8,
-  },
-  loader: {
-    marginTop: 35,
-  },
-  placeContent: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  sourceText: {
-    fontSize: 12,
-    color: "#555",
-    textAlign: "right",
-    marginBottom: 5,
-  },
-  placeInfo: {
-    flex: 1,
-    gap: 7,
-  },
+    placeRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: isDarkMode ? colors.border : "#CCC",
+      gap: 10,
+    },
 
-  placeName: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 14,
-    color: "#222",
-  },
+    placeImage: {
+      width: 70,
+      height: 65,
+      borderRadius: 8,
+    },
 
-  heartButton: {
-    alignSelf: "flex-start",
-    borderWidth: 1,
-    borderColor: "#D4D88E",
-    borderRadius: 7,
-    padding: 5,
-  },
+    loader: {
+      marginTop: 35,
+    },
 
-  emptyText: {
-    fontFamily: "PawPath-Regular",
-    textAlign: "center",
-    color: "#777",
-    marginTop: 35,
-  },
-});
+    placeContent: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+
+    // Google Maps attribution
+    sourceText: {
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#555",
+      textAlign: "right",
+      marginBottom: 5,
+    },
+
+    placeInfo: {
+      flex: 1,
+      gap: 7,
+    },
+
+    placeName: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 14,
+      color: isDarkMode ? colors.text : "#222",
+    },
+
+    // --------------------------------------------------
+    // Favourite button styling
+    heartButton: {
+      alignSelf: "flex-start",
+      borderWidth: 1,
+      borderColor: colors.green,
+      borderRadius: 7,
+      padding: 5,
+    },
+
+    // Empty and error messages
+    emptyText: {
+      fontFamily: "PawPath-Regular",
+      textAlign: "center",
+      color: isDarkMode ? colors.text : "#777",
+      marginTop: 35,
+    },
+  });

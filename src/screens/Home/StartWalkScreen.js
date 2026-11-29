@@ -1,6 +1,7 @@
 import { Accelerometer, Gyroscope } from "expo-sensors";
 import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
+
 import {
   TouchableOpacity,
   StyleSheet,
@@ -12,15 +13,22 @@ import {
 // Map Components
 import Geocoder from "react-native-geocoding";
 import MapView, { Polyline, PROVIDER_GOOGLE } from "react-native-maps";
+
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 
-export default function StartWalkScreen({ navigation }) {
-  const apiKey = process.env.EXPO_PUBLIC_API_KEY;
-  console.log(apiKey);
+// Appearance
+import { useTheme } from "../../utils/ThemeContext";
 
-  //Camera State Management
-  const [facing, setFacing] = useState("back"); // initial back camera
+export default function StartWalkScreen({ navigation }) {
+  // Appearance
+  const { colors, isDarkMode } = useTheme();
+  const styles = createStyles(colors, isDarkMode);
+
+  const apiKey = process.env.EXPO_PUBLIC_API_KEY;
+
+  // Camera State Management
+  const [facing, setFacing] = useState("back");
   const [permission, requestPermission] = useCameraPermissions();
   const [isCameraReady, setIsCameraReady] = useState(false);
 
@@ -29,19 +37,21 @@ export default function StartWalkScreen({ navigation }) {
   const [showCamera, setShowCamera] = useState(false);
 
   // Map State Management
-  const [currentLocation, setCurrentLocation] = useState(null); // stores user's GPS coords
+  const [currentLocation, setCurrentLocation] = useState(null);
+
   // const [traceRoute, setTraceRoute] = useState([]);
-  // initialize Geocoder with Google Maps API Key
+
+  // Initialize Geocoder with Google Maps API Key
   Geocoder.init(apiKey);
 
-  // reference to MapView for camera animations
+  // Reference to MapView for camera animations
   const mapRef = useRef(null);
 
   // Timer State Management
   const [isRunning, setIsRunning] = useState(false);
   const [seconds, setSeconds] = useState(0);
 
-  //Sensor state Management
+  // Sensor State Management
   const [steps, setSteps] = useState(0);
   const lastStepTime = useRef(0);
   const threshold = useRef(false);
@@ -55,10 +65,10 @@ export default function StartWalkScreen({ navigation }) {
   // --------------------------------------------------
   // Map feature
 
-  //Request location permissions and get current physical position
+  // Request location permissions and get current physical position
   useEffect(() => {
     (async () => {
-      // request permission to access device location
+      // Request permission to access device location
       let { status } = await Location.requestForegroundPermissionsAsync();
 
       if (status !== "granted") {
@@ -66,11 +76,12 @@ export default function StartWalkScreen({ navigation }) {
         return;
       }
 
-      // get current GPS position
+      // Get current GPS position
       let location = await Location.getCurrentPositionAsync({});
 
       if (location) {
         setCurrentLocation(location);
+
         console.log(
           `Current location: lat: ${location.coords.latitude}, lng: ${location.coords.longitude}`,
         );
@@ -95,11 +106,11 @@ export default function StartWalkScreen({ navigation }) {
     }
   };
 
-  // convert the text address in 'searchLocation' into coordinates
-  // animate the map to that location
+  // Convert the text address in 'searchLocation' into coordinates
+  // Animate the map to that location
   async function performSearch() {
     try {
-      // fetch geocoding data from Google
+      // Fetch geocoding data from Google
       const json = await Geocoder.from(searchLocation);
       const location = json.results[0].geometry.location;
 
@@ -110,12 +121,12 @@ export default function StartWalkScreen({ navigation }) {
         longitudeDelta: 0.1,
       };
 
-      // move the camera to the new coordinates
+      // Move the camera to the new coordinates
       mapRef.current?.animateCamera(
         {
           center: {
-            latitude,
-            longitude,
+            latitude: searchedLocation.latitude,
+            longitude: searchedLocation.longitude,
           },
           zoom: 15,
         },
@@ -184,13 +195,14 @@ export default function StartWalkScreen({ navigation }) {
       previousMagnitude.current = currentMagnitude;
     });
 
-    // clean up subscriptions
+    // Clean up subscriptions
     return () => {
       accelSub.remove();
     };
   }, []);
 
-  //Keep distance and time values and navigate to log activity screen
+  // Keep distance and time values
+  // Navigate to log activity screen
   const handleFinishWalk = () => {
     setIsRunning(false);
 
@@ -222,11 +234,11 @@ export default function StartWalkScreen({ navigation }) {
     }
   };
 
-  //change cameras front and back
+  // Change cameras front and back
   const toggleCamera = () =>
     setFacing((current) => (current === "back" ? "front" : "back"));
 
-  // function to take picture
+  // Function to take picture
   async function takePicture() {
     if (cameraRef.current && isCameraReady) {
       try {
@@ -234,12 +246,14 @@ export default function StartWalkScreen({ navigation }) {
           base64: true,
           quality: 0.5,
         });
+
         const base64Image = `data:image/jpg;base64,${photo.base64}`;
 
         addPhoto(base64Image);
 
-        // show the success message, then hide it after 1 second
+        // Show the success message, then hide it after 1 second
         setShowSuccessText(true);
+
         setTimeout(() => {
           setShowSuccessText(false);
         }, 1000);
@@ -260,7 +274,7 @@ export default function StartWalkScreen({ navigation }) {
             onCameraReady={() => setIsCameraReady(true)}
           />
 
-          {/* conditional Success Message */}
+          {/* Conditional Success Message */}
           {showSuccessText && (
             <View style={styles.toastContainer}>
               <Text style={styles.toastText}>Photo Saved!</Text>
@@ -281,6 +295,7 @@ export default function StartWalkScreen({ navigation }) {
             >
               <Text style={styles.camButtonText}>Snap</Text>
             </TouchableOpacity>
+
             <View style={styles.sideControl}>
               <TouchableOpacity
                 style={styles.camButton}
@@ -303,26 +318,36 @@ export default function StartWalkScreen({ navigation }) {
               latitudeDelta: 0.0922,
               longitudeDelta: 0.0421,
             }}
-            // enable the "Current Location" button
+            // Map appearance
+            userInterfaceStyle={isDarkMode ? "dark" : "light"}
+            // Enable the custom Current Location button
             showsMyLocationButton={false}
-            // show the blue dot for user's position
+            // Show the blue dot for user's position
             showsUserLocation
           />
+
+          {/* Current location button */}
           <Pressable
-            style={[styles.locationButton]}
+            style={styles.locationButton}
             onPress={goToCurrentLocation}
             accessibilityLabel="Go to current location"
           >
-            <Ionicons name="locate-outline" size={24} color="#333" />
+            <Ionicons
+              name="locate-outline"
+              size={24}
+              color={isDarkMode ? colors.text : "#333"}
+            />
           </Pressable>
 
           {/* Walk Tracking Container */}
           <View style={styles.modalContainer}>
             <View style={styles.bottomSheet}>
               <Text style={styles.popTitle}>Your Walk</Text>
+
               <View style={styles.timerInfo}>
                 <View style={styles.timerTextContainer}>
                   <Text style={styles.timerDisplay}>{formatTime(seconds)}</Text>
+
                   <Text style={styles.timerLabel}>Walk Duration</Text>
                 </View>
 
@@ -330,6 +355,7 @@ export default function StartWalkScreen({ navigation }) {
                   <Text style={styles.timerDisplay}>
                     {distanceKm.toFixed(2)}km
                   </Text>
+
                   <Text style={styles.timerLabel}>Distance</Text>
                 </View>
 
@@ -340,7 +366,7 @@ export default function StartWalkScreen({ navigation }) {
                   <Ionicons
                     name={isRunning ? "pause" : "play"}
                     size={25}
-                    color="#ffff"
+                    color="#FFFFFF"
                   />
                 </Pressable>
               </View>
@@ -351,7 +377,11 @@ export default function StartWalkScreen({ navigation }) {
                   style={styles.endWalkButton}
                   onPress={handleOpenCamera}
                 >
-                  <Ionicons name="camera-outline" size={22} color="#313131" />
+                  <Ionicons
+                    name="camera-outline"
+                    size={22}
+                    color={isDarkMode ? colors.text : "#313131"}
+                  />
 
                   <Text style={styles.finishText}>Open Camera</Text>
                 </Pressable>
@@ -359,7 +389,6 @@ export default function StartWalkScreen({ navigation }) {
                 {/* End walk button */}
                 <Pressable
                   style={styles.endWalkButton}
-                  // onPress={() => navigation.navigate("LogWalk")}
                   onPress={handleFinishWalk}
                 >
                   <Text style={styles.finishText}>Finish Walk</Text>
@@ -373,151 +402,196 @@ export default function StartWalkScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  map: {
-    width: "100%",
-    height: "100%",
-  },
-  modalContainer: {
-    justifyContent: "flex-end",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
+// --------------------------------------------------
+// Dynamic styles based on Light Mode or Dark Mode
+const createStyles = (colors, isDarkMode) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
 
-  locationButton: {
-    position: "absolute",
-    right: 15,
-    bottom: 300,
-    width: 45,
-    height: 45,
-    backgroundColor: "#FEFCFA",
-    borderRadius: 23,
-    justifyContent: "center",
-    alignItems: "center",
-    elevation: 4,
-    zIndex: 2,
-  },
+    map: {
+      width: "100%",
+      height: "100%",
+    },
 
-  // Bottom modal information
-  bottomSheet: {
-    backgroundColor: "#FEFCFA",
-    padding: 25,
-    paddingBottom: 20,
-  },
+    modalContainer: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
 
-  popTitle: {
-    fontSize: 16,
-    fontFamily: "PawPath-SemiBold",
-    marginBottom: 10,
-  },
+    // Current location button
+    locationButton: {
+      position: "absolute",
+      right: 15,
+      bottom: 300,
+      width: 45,
+      height: 45,
+      backgroundColor: isDarkMode ? colors.card : "#FEFCFA",
+      borderRadius: 23,
+      justifyContent: "center",
+      alignItems: "center",
+      elevation: 4,
+      zIndex: 2,
+    },
 
-  buttonRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    width: "100%",
-    gap: 12,
-  },
+    // --------------------------------------------------
+    // Bottom modal information
+    bottomSheet: {
+      backgroundColor: colors.background,
+      padding: 25,
+      paddingBottom: 20,
+    },
 
-  endWalkButton: {
-    flexDirection: "row",
-    backgroundColor: "#CFE5FD",
-    padding: 12,
-    borderRadius: 7,
-    width: "48%",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-  },
+    popTitle: {
+      fontSize: 16,
+      fontFamily: "PawPath-SemiBold",
+      color: colors.text,
+      marginBottom: 10,
+    },
 
-  finishText: {
-    fontSize: 14,
-    fontFamily: "PawPath-Regular",
-    color: "#333",
-  },
+    buttonRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      width: "100%",
+      gap: 12,
+    },
 
-  //timer button container items
-  timerTextContainer: {
-    alignItems: "flex-start",
-  },
-  timerDisplay: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#333",
-    left: 5,
-  },
-  timerLabel: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 14,
-    color: "#888",
-  },
-  timerInfo: {
-    flexDirection: "row",
-    backgroundColor: "#D4D88E",
-    padding: 25,
-    paddingTop: 25,
-    paddingBottom: 20,
-    alignItems: "center",
-    justifyContent: "flex-start",
-    width: "100%",
-    position: "relative",
-    marginBottom: 20,
-    borderRadius: 7,
-  },
-  timerButton: {
-    position: "absolute",
-    left: "50%",
-    padding: 15,
-    borderRadius: 35,
-    backgroundColor: "#333",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  distanceInfo: {
-    alignItems: "flex-end",
-    fontFamily: "PawPath-Regular",
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#333",
-    marginLeft: "auto",
-    right: 15,
-  },
+    // Open Camera and Finish Walk buttons
+    endWalkButton: {
+      flexDirection: "row",
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      padding: 12,
+      borderRadius: 7,
+      width: "48%",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 2,
+    },
 
-  //CAMERA STYLING
-  cameraOverlay: {
-    position: "absolute",
-    bottom: 0,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    width: "100%",
-    paddingHorizontal: 20,
-    paddingBottom: 40,
-    zIndex: 10,
-  },
-  sideControl: {
-    width: 80,
-    alignItems: "center",
-  },
-  camButton: {
-    backgroundColor: "rgba(0,0,0,0.5)",
-    paddingVertical: 10,
-    paddingHorizontal: 15,
-    borderRadius: 10,
-  },
-  camButtonText: { color: "white", fontSize: 16, fontWeight: "bold" },
-  snapButton: {
-    backgroundColor: "rgba(0,0,0,0.5)",
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 4,
-    borderColor: "white",
-  },
-});
+    finishText: {
+      fontSize: 14,
+      fontFamily: "PawPath-Regular",
+      color: isDarkMode ? colors.text : "#333",
+    },
+
+    // --------------------------------------------------
+    // Timer button container items
+    timerTextContainer: {
+      alignItems: "flex-start",
+    },
+
+    timerDisplay: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 20,
+      fontWeight: "bold",
+      color: "#333",
+      left: 5,
+    },
+
+    timerLabel: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+      color: isDarkMode ? "#454545" : "#888",
+    },
+
+    // Green timer information card
+    timerInfo: {
+      flexDirection: "row",
+      backgroundColor: colors.green,
+      padding: 25,
+      paddingTop: 25,
+      paddingBottom: 20,
+      alignItems: "center",
+      justifyContent: "flex-start",
+      width: "100%",
+      position: "relative",
+      marginBottom: 20,
+      borderRadius: 7,
+    },
+
+    // Play and Pause button
+    timerButton: {
+      position: "absolute",
+      left: "50%",
+      padding: 15,
+      borderRadius: 35,
+      backgroundColor: "#333",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    distanceInfo: {
+      alignItems: "flex-end",
+      fontFamily: "PawPath-Regular",
+      fontSize: 20,
+      fontWeight: "bold",
+      color: "#333",
+      marginLeft: "auto",
+      right: 15,
+    },
+
+    // --------------------------------------------------
+    // CAMERA STYLING
+    // Keep the same appearance in both modes
+    cameraOverlay: {
+      position: "absolute",
+      bottom: 0,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      width: "100%",
+      paddingHorizontal: 20,
+      paddingBottom: 40,
+      zIndex: 10,
+    },
+
+    sideControl: {
+      width: 80,
+      alignItems: "center",
+    },
+
+    camButton: {
+      backgroundColor: "rgba(0,0,0,0.5)",
+      paddingVertical: 10,
+      paddingHorizontal: 15,
+      borderRadius: 10,
+    },
+
+    camButtonText: {
+      color: "white",
+      fontSize: 16,
+      fontWeight: "bold",
+    },
+
+    snapButton: {
+      backgroundColor: "rgba(0,0,0,0.5)",
+      width: 70,
+      height: 70,
+      borderRadius: 35,
+      justifyContent: "center",
+      alignItems: "center",
+      borderWidth: 4,
+      borderColor: "white",
+    },
+
+    // Photo saved success message
+    toastContainer: {
+      position: "absolute",
+      top: 80,
+      alignSelf: "center",
+      backgroundColor: "rgba(0,0,0,0.7)",
+      paddingHorizontal: 20,
+      paddingVertical: 12,
+      borderRadius: 10,
+      zIndex: 20,
+    },
+
+    toastText: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 14,
+      color: "#FFFFFF",
+    },
+  });

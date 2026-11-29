@@ -1,4 +1,3 @@
-// import { signOut } from "firebase/auth";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 
@@ -18,6 +17,10 @@ import {
 } from "react-native";
 
 import { firebase_auth, firebase_functions } from "../../firebaseConfig";
+
+// Appearance
+import { useTheme } from "../../utils/ThemeContext";
+
 // Shared components
 import PlacePhoto from "../../components/PlacePhoto";
 import PlaceInfo from "../../components/PlaceInfo";
@@ -31,13 +34,16 @@ import {
 } from "../../utils/favouriteStorage";
 
 export default function HomeScreen({ navigation }) {
+  // Appearance
+  const { colors, isDarkMode } = useTheme();
+  const styles = createStyles(colors, isDarkMode);
+
   const user = firebase_auth.currentUser;
-  // const suggestedPlaces = samplePlaces.slice(0, 4);
 
   // --------------------------------------------------
   // Weather states
-  const [weather, setWeather] = useState(null); //weather
-  const [loading, setLoading] = useState(true); // loading state
+  const [weather, setWeather] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   // --------------------------------------------------
@@ -48,7 +54,7 @@ export default function HomeScreen({ navigation }) {
   const [placesError, setPlacesError] = useState("");
 
   // --------------------------------------------------
-  // Favourite states [NEW]
+  // Favourite states
   const [savedIds, setSavedIds] = useState([]);
   const [loadingFavourites, setLoadingFavourites] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
@@ -60,7 +66,7 @@ export default function HomeScreen({ navigation }) {
   const loadingPlacesRef = useRef(false);
   const updatingFavouriteRef = useRef(false);
 
-  // set conditions for weather icon according to weather data
+  // Set conditions for weather icon according to weather data
   const getWeatherIcon = (condition) => {
     if (!condition) return "cloud-outline";
 
@@ -89,7 +95,7 @@ export default function HomeScreen({ navigation }) {
     return "partly-sunny";
   };
 
-  // fetch weather data using coordinates
+  // Fetch weather data using coordinates
   async function fetchWeather() {
     const username = process.env.EXPO_PUBLIC_USERNAME;
 
@@ -97,12 +103,13 @@ export default function HomeScreen({ navigation }) {
       const response = await fetch(
         `http://api.geonames.org/findNearByWeatherJSON?lat=49.19&lng=-123.17&username=${username}`,
       );
+
       const data = await response.json();
 
       if (response.ok && data.weatherObservation) {
         setWeather(data.weatherObservation);
       } else {
-        // Handle cases where API returns an error message in the body
+        // Handle cases where API returns an error message
         setError(data.status?.message || "Failed to fetch weather");
       }
     } catch (err) {
@@ -111,12 +118,13 @@ export default function HomeScreen({ navigation }) {
       setLoading(false);
     }
   }
+
   useEffect(() => {
     fetchWeather();
   }, []);
 
   // --------------------------------------------------
-  //  Retrieve nearby parks and trails
+  // Retrieve nearby parks and trails
   const fetchNearbyPlaces = useCallback(async () => {
     if (loadingPlacesRef.current) return;
 
@@ -211,7 +219,7 @@ export default function HomeScreen({ navigation }) {
   }, []);
 
   // --------------------------------------------------
-  //Retrieve nearby places when HomeScreen mounts
+  // Retrieve nearby places when HomeScreen mounts
   useEffect(() => {
     fetchNearbyPlaces();
   }, [fetchNearbyPlaces]);
@@ -277,7 +285,7 @@ export default function HomeScreen({ navigation }) {
   }
 
   // --------------------------------------------------
-  //  Display only the four closest places
+  // Display only the four closest places
   const suggestedPlaces = places.slice(0, 4);
 
   // --------------------------------------------------
@@ -312,22 +320,27 @@ export default function HomeScreen({ navigation }) {
       showsVerticalScrollIndicator={false}
     >
       <Text style={styles.logoTitle}>Pawpath</Text>
+
       <Text style={styles.title}>Hi, {user?.displayName || "User"} </Text>
 
-      {/* display weather information */}
+      {/* Display weather information */}
       <View style={styles.headerInfoContainer}>
         <View style={styles.weatherCard}>
           {loading ? (
             // Display while weather data is loading
             <View style={styles.weatherStatus}>
-              <ActivityIndicator size="small" color="#8F9E42" />
+              <ActivityIndicator size="small" color={colors.activeTint} />
 
               <Text style={styles.descText}>Loading weather...</Text>
             </View>
           ) : error ? (
             // Display if weather API fails
             <View style={styles.weatherStatus}>
-              <Ionicons name="cloud-offline-outline" size={28} color="#999" />
+              <Ionicons
+                name="cloud-offline-outline"
+                size={28}
+                color={isDarkMode ? colors.secondaryText : "#999"}
+              />
 
               <Text style={styles.descText}>
                 Weather information unavailable.
@@ -357,7 +370,7 @@ export default function HomeScreen({ navigation }) {
           ) : null}
         </View>
 
-        {/* plan for today */}
+        {/* Plan for today */}
         <Pressable
           style={styles.activityPlan}
           onPress={() =>
@@ -369,11 +382,12 @@ export default function HomeScreen({ navigation }) {
           }
         >
           <Text style={styles.activityText}>Today's Plan</Text>
+
           <Text style={styles.activityText}>+ Add Activity</Text>
         </Pressable>
       </View>
 
-      {/* walk button */}
+      {/* Walk button */}
       <View style={styles.buttonContainer}>
         <Pressable
           style={styles.beginButton}
@@ -389,7 +403,8 @@ export default function HomeScreen({ navigation }) {
           <Text style={styles.buttonText}>Begin Walk</Text>
         </Pressable>
       </View>
-      {/* [UPDATED] Actual nearby place suggestions */}
+
+      {/* Actual nearby place suggestions */}
       <View style={styles.suggestionsSection}>
         {/* Section header */}
         <View style={styles.suggestionsHeader}>
@@ -414,7 +429,7 @@ export default function HomeScreen({ navigation }) {
         {/* Loading nearby places */}
         {loadingPlaces ? (
           <View style={styles.statusContainer}>
-            <ActivityIndicator size="small" color="#8F9E42" />
+            <ActivityIndicator size="small" color={colors.activeTint} />
 
             <Text style={styles.statusText}>
               Finding nearby parks and trails...
@@ -432,7 +447,11 @@ export default function HomeScreen({ navigation }) {
         ) : suggestedPlaces.length === 0 ? (
           // No nearby results
           <View style={styles.statusContainer}>
-            <Ionicons name="location-outline" size={30} color="#B5BA74" />
+            <Ionicons
+              name="location-outline"
+              size={30}
+              color={isDarkMode ? colors.green : "#B5BA74"}
+            />
 
             <Text style={styles.statusText}>
               No nearby parks or trails found.
@@ -537,269 +556,277 @@ export default function HomeScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-    padding: 20,
-  },
+// --------------------------------------------------
+// Dynamic styles based on Light Mode or Dark Mode
+const createStyles = (colors, isDarkMode) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+      padding: 20,
+    },
 
-  scrollContent: {
-    paddingBottom: 35,
-  },
+    scrollContent: {
+      paddingBottom: 35,
+    },
 
-  logoTitle: {
-    fontSize: 16,
-    fontFamily: "PawPath-Bold",
-    color: "#000",
-    marginTop: 35,
-    marginBottom: 5,
-  },
+    logoTitle: {
+      fontSize: 16,
+      fontFamily: "PawPath-Bold",
+      color: colors.text,
+      marginTop: 35,
+      marginBottom: 5,
+    },
 
-  title: {
-    fontSize: 25,
-    fontFamily: "PawPath-Regular",
-    marginTop: 15,
-    marginBottom: 20,
-    marginLeft: 10,
-  },
+    title: {
+      fontSize: 25,
+      fontFamily: "PawPath-Regular",
+      color: colors.text,
+      marginTop: 15,
+      marginBottom: 20,
+      marginLeft: 10,
+    },
 
-  headerInfoContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "stretch",
-    gap: 10,
-    marginBottom: 20,
-  },
+    headerInfoContainer: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "stretch",
+      gap: 10,
+      marginBottom: 20,
+    },
 
-  // --------------------------------------------------
-  // Today's Plan styling
+    // --------------------------------------------------
+    // Today's Plan styling
 
-  activityText: {
-    fontSize: 14,
-    fontFamily: "PawPath-Regular",
-  },
+    activityText: {
+      fontSize: 14,
+      fontFamily: "PawPath-Regular",
+      color: colors.text,
+    },
 
-  activityPlan: {
-    padding: 20,
-    width: "50%",
-    height: 100,
-    marginBottom: 20,
-    borderWidth: 2,
-    borderColor: "#D4D88E",
-    borderRadius: 12,
-  },
+    activityPlan: {
+      padding: 20,
+      width: "50%",
+      height: 100,
+      marginBottom: 20,
+      borderWidth: 2,
+      borderColor: colors.green,
+      borderRadius: 12,
+    },
 
-  // --------------------------------------------------
-  // Begin Walk button styling
+    // --------------------------------------------------
+    // Begin Walk button styling
 
-  buttonContainer: {
-    width: "100%",
-  },
+    buttonContainer: {
+      width: "100%",
+    },
 
-  beginButton: {
-    backgroundColor: "#D4D88E",
-    padding: 40,
-    width: "100%",
-    borderRadius: 12,
-    alignItems: "center",
-  },
+    beginButton: {
+      backgroundColor: colors.green,
+      padding: 40,
+      width: "100%",
+      borderRadius: 12,
+      alignItems: "center",
+    },
 
-  buttonText: {
-    fontSize: 16,
-    fontFamily: "PawPath-Regular",
-    textAlign: "center",
-  },
+    buttonText: {
+      fontSize: 16,
+      fontFamily: "PawPath-Regular",
+      color: colors.cardText,
+      textAlign: "center",
+    },
 
-  logoImg: {
-    width: 100,
-    height: 100,
-  },
+    logoImg: {
+      width: 100,
+      height: 100,
+    },
 
-  // --------------------------------------------------
-  // Weather styling
+    // --------------------------------------------------
+    // Weather styling
 
-  weatherCard: {
-    flex: 1,
-    flexDirection: "column",
-    backgroundColor: "#FEFCFA",
-    marginLeft: 10,
-  },
+    weatherCard: {
+      flex: 1,
+      flexDirection: "column",
+      backgroundColor: colors.background,
+      marginLeft: 10,
+    },
 
-  weatherInfo: {
-    flex: 1,
-  },
+    weatherInfo: {
+      flex: 1,
+    },
 
-  // Weather loading and error styling
-  weatherStatus: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "flex-start",
-    gap: 8,
-    paddingBottom: 15,
-  },
+    // Weather loading and error styling
+    weatherStatus: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "flex-start",
+      gap: 8,
+      paddingBottom: 15,
+    },
 
-  cityText: {
-    fontSize: 14,
-    fontFamily: "PawPath-Medium",
-  },
+    cityText: {
+      fontSize: 14,
+      fontFamily: "PawPath-Medium",
+      color: colors.text,
+    },
 
-  tempText: {
-    fontSize: 28,
-    fontFamily: "PawPath-Medium",
-  },
+    tempText: {
+      fontSize: 28,
+      fontFamily: "PawPath-Medium",
+      color: colors.text,
+    },
 
-  descText: {
-    fontSize: 12,
-    fontFamily: "PawPath-Regular",
-    color: "#666",
-  },
+    descText: {
+      fontSize: 12,
+      fontFamily: "PawPath-Regular",
+      color: isDarkMode ? colors.text : "#666",
+    },
 
-  // --------------------------------------------------
-  // Nearby place suggestion styling
+    // --------------------------------------------------
+    // Nearby place suggestion styling
 
-  suggestionsSection: {
-    backgroundColor: "#FEFCFA",
-    paddingTop: 30,
-    paddingBottom: 20,
-  },
+    suggestionsSection: {
+      backgroundColor: colors.background,
+      paddingTop: 30,
+      paddingBottom: 20,
+    },
 
-  suggestionsHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 15,
-  },
+    suggestionsHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 15,
+    },
 
-  subtitle: {
-    fontSize: 16,
-    fontFamily: "PawPath-Medium",
-    color: "#333",
-  },
+    subtitle: {
+      fontSize: 16,
+      fontFamily: "PawPath-Medium",
+      color: isDarkMode ? colors.text : "#333",
+    },
 
-  viewAllText: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 12,
-    color: "#8F9E42",
-  },
+    viewAllText: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 12,
+      color: colors.activeTint,
+    },
 
-  cardList: {
-    gap: 18,
-    paddingRight: 4,
-  },
+    cardList: {
+      gap: 18,
+      paddingRight: 4,
+    },
 
-  placeCard: {
-    width: 210,
-    backgroundColor: "#CFE5FD",
-    borderRadius: 8,
-    overflow: "hidden",
-  },
+    placeCard: {
+      width: 210,
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      borderRadius: 8,
+      overflow: "hidden",
+    },
 
-  imageContainer: {
-    height: 115,
-    position: "relative",
-  },
+    imageContainer: {
+      height: 115,
+      position: "relative",
+    },
 
-  placeImage: {
-    width: "100%",
-    height: "100%",
-  },
+    placeImage: {
+      width: "100%",
+      height: "100%",
+    },
 
-  typeBadge: {
-    position: "absolute",
-    top: 8,
-    left: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
+    typeBadge: {
+      position: "absolute",
+      top: 8,
+      left: 8,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 7,
+      paddingVertical: 4,
+      borderRadius: 6,
+    },
 
-  typeBadgeText: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 10,
-    color: "#333",
-  },
+    typeBadgeText: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 10,
+      color: "#333",
+    },
 
-  heartButton: {
-    position: "absolute",
-    top: 8,
-    right: 8,
-    backgroundColor: "#D4D88E",
-    borderRadius: 8,
-    padding: 7,
-    minWidth: 35,
-    minHeight: 35,
-    justifyContent: "center",
-    alignItems: "center",
-  },
+    heartButton: {
+      position: "absolute",
+      top: 8,
+      right: 8,
+      backgroundColor: colors.green,
+      borderRadius: 8,
+      padding: 7,
+      minWidth: 35,
+      minHeight: 35,
+      justifyContent: "center",
+      alignItems: "center",
+    },
 
-  placeNameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingTop: 10,
-    gap: 8,
-  },
+    placeNameRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 12,
+      paddingTop: 10,
+      gap: 8,
+    },
 
-  placeName: {
-    flex: 1,
-    fontFamily: "PawPath-Medium",
-    fontSize: 12,
-    color: "#333",
-  },
+    placeName: {
+      flex: 1,
+      fontFamily: "PawPath-Medium",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#333",
+    },
 
-  detailButton: {
-    backgroundColor: "#D4D88E",
-    width: 30,
-    height: 30,
-    borderRadius: 6,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+    detailButton: {
+      backgroundColor: colors.green,
+      width: 30,
+      height: 30,
+      borderRadius: 6,
+      alignItems: "center",
+      justifyContent: "center",
+    },
 
-  placeInfo: {
-    paddingHorizontal: 12,
-    paddingTop: 6,
-    paddingBottom: 12,
-  },
+    placeInfo: {
+      paddingHorizontal: 12,
+      paddingTop: 6,
+      paddingBottom: 12,
+    },
 
-  // --------------------------------------------------
-  // Nearby places loading and error styling
+    // --------------------------------------------------
+    // Nearby places loading and error styling
 
-  statusContainer: {
-    minHeight: 110,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 15,
-  },
+    statusContainer: {
+      minHeight: 110,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 10,
+      paddingHorizontal: 15,
+    },
 
-  statusText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-    color: "#777",
-    textAlign: "center",
-  },
+    statusText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#777",
+      textAlign: "center",
+    },
 
-  retryText: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 12,
-    color: "#8F9E42",
-  },
+    retryText: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 12,
+      color: colors.activeTint,
+    },
 
-  disabledButton: {
-    opacity: 0.5,
-  },
+    disabledButton: {
+      opacity: 0.5,
+    },
 
-  sourceText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 10,
-    color: "#777",
-    textAlign: "right",
-    marginTop: 8,
-  },
-});
+    sourceText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 10,
+      color: isDarkMode ? colors.text : "#777",
+      textAlign: "right",
+      marginTop: 8,
+    },
+  });

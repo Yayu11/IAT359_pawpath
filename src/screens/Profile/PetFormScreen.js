@@ -25,7 +25,14 @@ import {
 
 import { chooseProfilePhoto } from "../../utils/profileImages";
 
+// Appearance
+import { useTheme } from "../../utils/ThemeContext";
+
 export default function PetFormScreen({ navigation, route }) {
+  // Appearance
+  const { colors, isDarkMode } = useTheme();
+  const styles = createStyles(colors, isDarkMode);
+
   // Check whether the user is adding or editing a pet
   const petId = route.params?.petId;
   const isEditing = petId != null;
@@ -46,6 +53,7 @@ export default function PetFormScreen({ navigation, route }) {
   // Firebase authenticated user
   const user = firebase_auth.currentUser;
 
+  // --------------------------------------------------
   // Load existing pet information when editing
   useEffect(() => {
     let active = true;
@@ -96,6 +104,7 @@ export default function PetFormScreen({ navigation, route }) {
     };
   }, [petId, isEditing, user?.uid, navigation]);
 
+  // --------------------------------------------------
   // Select pet photo from phone gallery
   async function handleSelectPhoto() {
     try {
@@ -109,6 +118,7 @@ export default function PetFormScreen({ navigation, route }) {
     }
   }
 
+  // --------------------------------------------------
   // Calculate pet age from birthday
   function getAge() {
     if (!birthdaySelected) return "";
@@ -126,6 +136,7 @@ export default function PetFormScreen({ navigation, route }) {
     return `${Math.max(0, years)} year(s)`;
   }
 
+  // --------------------------------------------------
   // Display date as DD MM YYYY
   function formatDate(date) {
     const day = String(date.getDate()).padStart(2, "0");
@@ -143,6 +154,7 @@ export default function PetFormScreen({ navigation, route }) {
     return `${year}-${month}-${day}`;
   }
 
+  // --------------------------------------------------
   // Save new pet or update existing pet
   async function handleSave() {
     if (saving || initializing) return;
@@ -194,6 +206,8 @@ export default function PetFormScreen({ navigation, route }) {
     }
   }
 
+  // --------------------------------------------------
+  // Screen interface
   return (
     <ScrollView
       style={styles.container}
@@ -202,10 +216,12 @@ export default function PetFormScreen({ navigation, route }) {
     >
       {/* Back button */}
       <Pressable style={styles.backRow} onPress={() => navigation.goBack()}>
-        <Ionicons name="arrow-back" size={20} />
+        <Ionicons name="arrow-back" size={20} color={colors.text} />
+
         <Text style={styles.backText}>Back</Text>
       </Pressable>
 
+      {/* Page title */}
       <Text style={styles.title}>Your Furry Friend</Text>
 
       {/* Pet photo */}
@@ -214,7 +230,11 @@ export default function PetFormScreen({ navigation, route }) {
           <Image source={{ uri: photoUri }} style={styles.selectedPhoto} />
         ) : (
           <>
-            <Ionicons name="image" size={42} color="#444" />
+            <Ionicons
+              name="image"
+              size={42}
+              color={isDarkMode ? colors.text : "#444"}
+            />
 
             <Text style={styles.photoText}>Add your furry's photos</Text>
           </>
@@ -223,18 +243,20 @@ export default function PetFormScreen({ navigation, route }) {
 
       {/* Pet information */}
       <View style={styles.fields}>
+        {/* Pet name */}
         <TextInput
           style={styles.field}
           placeholder="Pet Name"
-          placeholderTextColor="#666"
+          placeholderTextColor={isDarkMode ? colors.placeholder : "#666"}
           value={name}
           onChangeText={setName}
         />
 
+        {/* Breed */}
         <TextInput
           style={styles.field}
           placeholder="Breed"
-          placeholderTextColor="#666"
+          placeholderTextColor={isDarkMode ? colors.placeholder : "#666"}
           value={breed}
           onChangeText={setBreed}
         />
@@ -251,13 +273,21 @@ export default function PetFormScreen({ navigation, route }) {
           </Text>
         </Pressable>
 
+        {/* Birthday picker */}
         {showDatePicker && (
-          <View>
+          <View style={styles.datePickerContainer}>
             <DateTimePicker
               value={birthday}
               mode="date"
               display={Platform.OS === "ios" ? "spinner" : "default"}
               maximumDate={new Date()}
+              // Dark Mode support for iOS date picker
+              {...(Platform.OS === "ios"
+                ? {
+                    themeVariant: isDarkMode ? "dark" : "light",
+                    textColor: colors.text,
+                  }
+                : {})}
               onChange={(event, selectedDate) => {
                 if (Platform.OS === "android") {
                   setShowDatePicker(false);
@@ -295,9 +325,10 @@ export default function PetFormScreen({ navigation, route }) {
         >
           <Text style={styles.fieldText}>{sex || "Sex"}</Text>
 
-          <Ionicons name="chevron-down" size={18} />
+          <Ionicons name="chevron-down" size={18} color={colors.text} />
         </Pressable>
 
+        {/* Sex options */}
         {showSexOptions && (
           <View style={styles.sexOptions}>
             {["Male", "Female"].map((option) => (
@@ -339,149 +370,192 @@ export default function PetFormScreen({ navigation, route }) {
           onPress={() => navigation.goBack()}
           disabled={saving}
         >
-          <Text style={styles.buttonText}>Discard</Text>
+          <Text style={styles.discardButtonText}>Discard</Text>
         </Pressable>
       </View>
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-  },
+// --------------------------------------------------
+// Dynamic styles based on Light Mode or Dark Mode
+const createStyles = (colors, isDarkMode) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
 
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: 27,
-    paddingTop: 85,
-    paddingBottom: 30,
-  },
+    content: {
+      flexGrow: 1,
+      paddingHorizontal: 27,
+      paddingTop: 85,
+      paddingBottom: 30,
+    },
 
-  backRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    marginBottom: 20,
-  },
+    // --------------------------------------------------
+    // Back button
 
-  backText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-  },
+    backRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 7,
+      marginBottom: 20,
+    },
 
-  title: {
-    fontFamily: "PawPath-Bold",
-    fontSize: 23,
-    textAlign: "center",
-    marginBottom: 18,
-  },
+    backText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: colors.text,
+    },
 
-  photoBox: {
-    height: 300,
-    borderWidth: 3,
-    borderStyle: "dashed",
-    borderColor: "#CFE5FD",
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    gap: 8,
-  },
+    // --------------------------------------------------
+    // Page title
 
-  selectedPhoto: {
-    width: "100%",
-    height: "100%",
-  },
+    title: {
+      fontFamily: "PawPath-Bold",
+      fontSize: 23,
+      textAlign: "center",
+      marginBottom: 18,
+      color: colors.text,
+    },
 
-  photoText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-  },
+    // --------------------------------------------------
+    // Pet photo
 
-  fields: {
-    marginTop: 24,
-    gap: 10,
-  },
+    photoBox: {
+      height: 300,
+      borderWidth: 3,
+      borderStyle: "dashed",
+      borderColor: "#CFE5FD",
+      borderRadius: 9,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+      gap: 8,
+    },
 
-  field: {
-    backgroundColor: "#CFE5FD",
-    minHeight: 46,
-    borderRadius: 9,
-    paddingHorizontal: 14,
-    justifyContent: "center",
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-  },
+    selectedPhoto: {
+      width: "100%",
+      height: "100%",
+    },
 
-  fieldRow: {
-    backgroundColor: "#CFE5FD",
-    minHeight: 46,
-    borderRadius: 9,
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
+    photoText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: colors.text,
+    },
 
-  fieldText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-    color: "#444",
-  },
+    // --------------------------------------------------
+    // Pet information fields
 
-  dateText: {
-    backgroundColor: "#FFF",
-    borderRadius: 18,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-  },
+    fields: {
+      marginTop: 24,
+      gap: 10,
+    },
 
-  dateDone: {
-    alignSelf: "flex-end",
-    padding: 10,
-  },
+    field: {
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      minHeight: 46,
+      borderRadius: 9,
+      paddingHorizontal: 14,
+      justifyContent: "center",
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: colors.text,
+    },
 
-  dateDoneText: {
-    fontFamily: "PawPath-SemiBold",
-  },
+    fieldRow: {
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      minHeight: 46,
+      borderRadius: 9,
+      paddingHorizontal: 14,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
 
-  sexOptions: {
-    borderRadius: 9,
-    backgroundColor: "#E8F2FE",
-    overflow: "hidden",
-  },
+    fieldText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: isDarkMode ? colors.text : "#444",
+    },
 
-  sexOption: {
-    padding: 13,
-  },
+    // --------------------------------------------------
+    // Birthday and date picker
 
-  buttons: {
-    marginTop: 45,
-    gap: 12,
-  },
+    dateText: {
+      backgroundColor: isDarkMode ? colors.card : "#FFF",
+      borderRadius: 18,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: colors.text,
+    },
 
-  addButton: {
-    backgroundColor: "#D4D88E",
-    borderRadius: 10,
-    padding: 14,
-    alignItems: "center",
-  },
+    datePickerContainer: {
+      backgroundColor: colors.background,
+      borderRadius: 9,
+    },
 
-  discardButton: {
-    borderColor: "#D4D88E",
-    borderWidth: 2,
-    borderRadius: 10,
-    padding: 12,
-    alignItems: "center",
-  },
+    dateDone: {
+      alignSelf: "flex-end",
+      padding: 10,
+    },
 
-  buttonText: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 16,
-    color: "#333",
-  },
-});
+    dateDoneText: {
+      fontFamily: "PawPath-SemiBold",
+      color: colors.text,
+    },
+
+    // --------------------------------------------------
+    // Sex dropdown
+
+    sexOptions: {
+      borderRadius: 9,
+      backgroundColor: isDarkMode ? "#30465B" : "#E8F2FE",
+      overflow: "hidden",
+    },
+
+    sexOption: {
+      padding: 13,
+    },
+
+    // --------------------------------------------------
+    // Save and Discard buttons
+
+    buttons: {
+      marginTop: 45,
+      gap: 12,
+    },
+
+    addButton: {
+      backgroundColor: colors.green,
+      borderRadius: 10,
+      padding: 14,
+      alignItems: "center",
+    },
+
+    discardButton: {
+      borderColor: colors.green,
+      borderWidth: 2,
+      borderRadius: 10,
+      padding: 12,
+      alignItems: "center",
+    },
+
+    // Keep dark text on the green button
+    buttonText: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 16,
+      color: "#333",
+    },
+
+    // White text in Dark Mode
+    discardButtonText: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 16,
+      color: isDarkMode ? colors.text : "#333",
+    },
+  });

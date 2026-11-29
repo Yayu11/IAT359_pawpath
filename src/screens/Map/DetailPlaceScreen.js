@@ -17,6 +17,10 @@ import {
   View,
 } from "react-native";
 
+// Appearance
+import { useTheme } from "../../utils/ThemeContext";
+
+// Shared components
 import PlacePhoto from "../../components/PlacePhoto";
 import PlaceInfo from "../../components/PlaceInfo";
 
@@ -27,6 +31,10 @@ import {
 } from "../../utils/favouriteStorage";
 
 export default function DetailPlaceScreen({ navigation, route }) {
+  // Appearance
+  const { colors, isDarkMode } = useTheme();
+  const styles = createStyles(colors, isDarkMode);
+
   // Retrieve the selected place from navigation parameters
   const place = route.params?.place;
 
@@ -38,9 +46,9 @@ export default function DetailPlaceScreen({ navigation, route }) {
 
   // --------------------------------------------------
   // API information loading states
-  const [placeDetails, setPlaceDetails] = useState(null); //  Additional Google Places information
-  const [loadingDetails, setLoadingDetails] = useState(true); // Track loading status
-  const [detailsError, setDetailsError] = useState(""); //Track API errors
+  const [placeDetails, setPlaceDetails] = useState(null);
+  const [loadingDetails, setLoadingDetails] = useState(true);
+  const [detailsError, setDetailsError] = useState("");
 
   // --------------------------------------------------
   // Load favourite status whenever this screen is focused
@@ -80,7 +88,7 @@ export default function DetailPlaceScreen({ navigation, route }) {
   );
 
   // --------------------------------------------------
-  //Retrieve additional place details
+  // Retrieve additional place details
   useEffect(() => {
     if (!place?.id || place.detailsUnavailable) {
       setLoadingDetails(false);
@@ -252,13 +260,21 @@ export default function DetailPlaceScreen({ navigation, route }) {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={18} color="#333" />
+          <Ionicons
+            name="arrow-back"
+            size={18}
+            color={isDarkMode ? colors.text : "#333"}
+          />
 
           <Text style={styles.backText}>Back</Text>
         </Pressable>
 
         <View style={styles.emptyContainer}>
-          <Ionicons name="location-outline" size={45} color="#B5BA74" />
+          <Ionicons
+            name="location-outline"
+            size={45}
+            color={isDarkMode ? colors.green : "#B5BA74"}
+          />
 
           <Text style={styles.emptyText}>
             Location information is currently unavailable.
@@ -288,7 +304,11 @@ export default function DetailPlaceScreen({ navigation, route }) {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={18} color="#333" />
+          <Ionicons
+            name="arrow-back"
+            size={18}
+            color={isDarkMode ? colors.text : "#333"}
+          />
 
           <Text style={styles.backText}>Back</Text>
         </Pressable>
@@ -334,7 +354,7 @@ export default function DetailPlaceScreen({ navigation, route }) {
         {loadingDetails ? (
           // Display while retrieving Google Places information
           <View style={styles.detailsLoading}>
-            <ActivityIndicator size="small" color="#8F9E42" />
+            <ActivityIndicator size="small" color={colors.activeTint} />
 
             <Text style={styles.informationText}>
               Loading location information...
@@ -353,7 +373,11 @@ export default function DetailPlaceScreen({ navigation, route }) {
 
             {/* Address */}
             <View style={styles.informationRow}>
-              <Ionicons name="location-outline" size={21} color="#8F9E42" />
+              <Ionicons
+                name="location-outline"
+                size={21}
+                color={colors.activeTint}
+              />
 
               <View style={styles.informationContent}>
                 <Text style={styles.informationTitle}>Address</Text>
@@ -366,7 +390,11 @@ export default function DetailPlaceScreen({ navigation, route }) {
 
             {/* Opening hours */}
             <View style={styles.informationRow}>
-              <Ionicons name="time-outline" size={21} color="#8F9E42" />
+              <Ionicons
+                name="time-outline"
+                size={21}
+                color={colors.activeTint}
+              />
 
               <View style={styles.informationContent}>
                 <Text style={styles.informationTitle}>Opening Hours</Text>
@@ -387,7 +415,11 @@ export default function DetailPlaceScreen({ navigation, route }) {
 
             {/* Dog-friendly information */}
             <View style={styles.informationRow}>
-              <Ionicons name="paw-outline" size={21} color="#8F9E42" />
+              <Ionicons
+                name="paw-outline"
+                size={21}
+                color={colors.activeTint}
+              />
 
               <View style={styles.informationContent}>
                 <Text style={styles.informationTitle}>
@@ -448,160 +480,187 @@ export default function DetailPlaceScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-    paddingTop: 55,
-    paddingHorizontal: 22,
-  },
+// --------------------------------------------------
+// Dynamic styles based on Light Mode or Dark Mode
+const createStyles = (colors, isDarkMode) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+      paddingTop: 55,
+      paddingHorizontal: 22,
+    },
 
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 20,
-  },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 20,
+    },
 
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 6,
-  },
+    // Back button
+    backButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingVertical: 6,
+    },
 
-  backText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-    color: "#333",
-  },
+    backText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#333",
+    },
 
-  heartButton: {
-    padding: 6,
-  },
+    // Favourite button
+    heartButton: {
+      padding: 6,
+    },
 
-  scrollContent: {
-    paddingBottom: 35,
-  },
+    scrollContent: {
+      paddingBottom: 35,
+    },
 
-  placePhoto: {
-    width: "100%",
-    aspectRatio: 1.5,
-    borderRadius: 14,
-    overflow: "hidden",
-  },
+    // --------------------------------------------------
+    // Place photo and basic information
 
-  placeName: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 21,
-    color: "#222",
-    marginTop: 16,
-    marginBottom: 10,
-  },
+    placePhoto: {
+      width: "100%",
+      aspectRatio: 1.5,
+      borderRadius: 14,
+      overflow: "hidden",
+    },
 
-  placeInfo: {
-    marginBottom: 20,
-  },
+    placeName: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 21,
+      color: isDarkMode ? colors.text : "#222",
+      marginTop: 16,
+      marginBottom: 10,
+    },
 
-  divider: {
-    height: 1,
-    backgroundColor: "#DDD",
-    marginBottom: 22,
-  },
+    placeInfo: {
+      marginBottom: 20,
+    },
 
-  sectionTitle: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 16,
-    color: "#222",
-    marginBottom: 12,
-  },
+    divider: {
+      height: 1,
+      backgroundColor: isDarkMode ? colors.border : "#DDD",
+      marginBottom: 22,
+    },
 
-  description: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-    color: "#666",
-    lineHeight: 21,
-    marginBottom: 22,
-  },
+    // --------------------------------------------------
+    // Additional information
 
-  informationRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    marginBottom: 20,
-  },
+    sectionTitle: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 16,
+      color: isDarkMode ? colors.text : "#222",
+      marginBottom: 12,
+    },
 
-  informationContent: {
-    flex: 1,
-    gap: 5,
-  },
+    description: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: isDarkMode ? colors.text : "#666",
+      lineHeight: 21,
+      marginBottom: 22,
+    },
 
-  informationTitle: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 13,
-    color: "#333",
-  },
+    informationRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 12,
+      marginBottom: 20,
+    },
 
-  informationText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-    color: "#666",
-    lineHeight: 19,
-  },
+    informationContent: {
+      flex: 1,
+      gap: 5,
+    },
 
-  sourceText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 10,
-    color: "#777",
-    textAlign: "right",
-    marginBottom: 12,
-  },
+    informationTitle: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 13,
+      color: isDarkMode ? colors.text : "#333",
+    },
 
-  directionButton: {
-    backgroundColor: "#D4D88E",
-    borderRadius: 9,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 15,
-    gap: 10,
-  },
+    informationText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#666",
+      lineHeight: 19,
+    },
 
-  directionButtonText: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 14,
-    color: "#333",
-  },
+    // --------------------------------------------------
+    // Google Maps and third-party attributions
 
-  disabledButton: {
-    opacity: 0.5,
-  },
+    sourceText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 10,
+      color: isDarkMode ? colors.text : "#777",
+      textAlign: "right",
+      marginBottom: 12,
+    },
 
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 15,
-  },
+    attributionLink: {
+      color: colors.activeTint,
+      textDecorationLine: "underline",
+    },
 
-  emptyText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-    color: "#777",
-    textAlign: "center",
-  },
-  detailsLoading: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 15,
-    marginBottom: 15,
-  },
-  detailsError: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-    color: "#777",
-    lineHeight: 19,
-    marginBottom: 20,
-  },
-});
+    // --------------------------------------------------
+    // Get Directions button
+
+    directionButton: {
+      backgroundColor: colors.green,
+      borderRadius: 9,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 15,
+      gap: 10,
+    },
+
+    directionButtonText: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 14,
+      color: "#333",
+    },
+
+    disabledButton: {
+      opacity: 0.5,
+    },
+
+    // --------------------------------------------------
+    // Empty, loading and error states
+
+    emptyContainer: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 15,
+    },
+
+    emptyText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: isDarkMode ? colors.text : "#777",
+      textAlign: "center",
+    },
+
+    detailsLoading: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingVertical: 15,
+      marginBottom: 15,
+    },
+
+    detailsError: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#777",
+      lineHeight: 19,
+      marginBottom: 20,
+    },
+  });

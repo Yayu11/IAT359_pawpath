@@ -5,13 +5,11 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Geocoder from "react-native-geocoding";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 
-//Call Firebase Cloud Functions from React Native
 import { httpsCallable } from "firebase/functions";
-//Import initialized Firebase Cloud Functions
 import { firebase_functions } from "../../firebaseConfig";
 
 import {
-  ActivityIndicator, // loading indicator while reteriving park data
+  ActivityIndicator,
   Alert,
   Keyboard,
   Pressable,
@@ -32,37 +30,31 @@ import {
   calculateDistance,
 } from "../../utils/favouriteStorage";
 
+// Appearance
+import { useTheme } from "../../utils/ThemeContext";
+
 export default function MapScreen({ navigation }) {
+  // Appearance
+  const { colors, isDarkMode } = useTheme();
+  const styles = createStyles(colors, isDarkMode);
+
   // Google Maps API Key from .env
   const apiKey = process.env.EXPO_PUBLIC_API_KEY;
 
-  // map and location states
-  // Stores user's current GPS location
+  // Map and location states
   const [currentLocation, setCurrentLocation] = useState(null);
-
-  // Stores the text entered in the search bar
   const [searchLocation, setSearchLocation] = useState("");
-
-  // Tracks whether location permission was granted
   const [locationGranted, setLocationGranted] = useState(false);
-
-  //Stores coordinates of the currently searched area, This can be different from the user's GPS location
   const [searchCenter, setSearchCenter] = useState(null);
-
-  // Track text-based location search
   const [searchingLocation, setSearchingLocation] = useState(false);
 
-  // Reference to MapView for camera animation
   const mapRef = useRef(null);
 
-  // --------------------------------------------------
   // Firestore favourites
   const [savedIds, setSavedIds] = useState([]);
-  // Prevents repeated favourite updates
   const [updatingId, setUpdatingId] = useState(null);
 
-  // --------------------------------------------------
-  // Real Google Places data
+  // Google Places data
   const [places, setPlaces] = useState([]);
   const [loadingPlaces, setLoadingPlaces] = useState(false);
   const [placesError, setPlacesError] = useState("");
@@ -70,14 +62,14 @@ export default function MapScreen({ navigation }) {
   const [selectedPlaceId, setSelectedPlaceId] = useState(null);
   const [activeFilter, setActiveFilter] = useState("All");
 
-  // Prevent duplicate requests and cache results in this screen.
-  const loadingRef = useRef(false); // Prevent simultaneous nearby place requests
-  const lastSearchRef = useRef(null); // Remember last successful search
-  const requestIdRef = useRef(0); // Track API request identity
-  const searchingRef = useRef(false); // Prevent simultaneous geocoding searches
+  // Prevent duplicate requests and cache results
+  const loadingRef = useRef(false);
+  const lastSearchRef = useRef(null);
+  const requestIdRef = useRef(0);
+  const searchingRef = useRef(false);
 
   // --------------------------------------------------
-  // Initialize Google Geocoder (Same implementation as lecture demo)
+  // Initialize Google Geocoder
   useEffect(() => {
     if (apiKey) {
       Geocoder.init(apiKey);
@@ -105,7 +97,7 @@ export default function MapScreen({ navigation }) {
   // Retrieve real parks from Firebase Cloud Functions
   const fetchNearbyPlaces = useCallback(
     async (latitude, longitude, forceRefresh = false) => {
-      // Validate GPS coordinates before making request
+      // Validate GPS coordinates
       if (
         !Number.isFinite(latitude) ||
         !Number.isFinite(longitude) ||
@@ -118,8 +110,7 @@ export default function MapScreen({ navigation }) {
       // Prevent simultaneous API requests
       if (loadingRef.current) return;
 
-      // Avoid calling the API again for almost the same location
-      // within five minutes, unless the user presses Refresh.
+      // Avoid repeated requests within five minutes
       const previousSearch = lastSearchRef.current;
 
       if (previousSearch && !forceRefresh) {
@@ -151,22 +142,19 @@ export default function MapScreen({ navigation }) {
         longitude,
       });
 
-      //  Clear previous marker selection
+      // Clear previous selection and results
       setSelectedPlaceId(null);
-
-      // Clear old results when searching a new area
       setPlaces([]);
 
       const requestId = ++requestIdRef.current;
 
       try {
-        //Reference deployed Firebase Cloud Function
+        // Reference Firebase Cloud Function
         const getNearbyParks = httpsCallable(
           firebase_functions,
           "getNearbyParks",
         );
 
-        // Send GPS coordinates to Firebase
         const result = await getNearbyParks({
           latitude,
           longitude,
@@ -174,8 +162,7 @@ export default function MapScreen({ navigation }) {
 
         const returnedPlaces = result.data?.places ?? [];
 
-        // Only accept places with valid coordinates.
-        //Convert Google Places results into PawPath objects
+        // Convert Google Places results into PawPath objects
         const validPlaces = returnedPlaces
           .filter(
             (place) =>
@@ -191,19 +178,12 @@ export default function MapScreen({ navigation }) {
             longitude: place.longitude,
             source: "google",
 
-            // ------------------------------------------
-            // Photo metadata for PlacePhoto.js
-            // Google photo resource name (This is NOT the actual image URL)
+            // Photo metadata
             photoName: place.photoName ?? null,
-
-            // Photo author attribution information
             photoAttributions: place.photoAttributions ?? [],
-
-            // Link to original photo on Google Maps
             photoGoogleMapsUri: place.photoGoogleMapsUri ?? null,
             attributions: place.attributions ?? [],
 
-            // ------------------------------------------
             // Calculate distance from searched location
             distanceKm: calculateDistance(
               latitude,
@@ -212,23 +192,21 @@ export default function MapScreen({ navigation }) {
               place.longitude,
             ),
           }))
-          // Sort parks by straight-line distance
           .sort((a, b) => a.distanceKm - b.distanceKm);
 
-        // Ignore outdated API response
+        // Ignore outdated API responses
         if (requestId !== requestIdRef.current) return;
 
-        // Store results in React state
         setPlaces(validPlaces);
 
-        // Remember the last successful search
+        // Remember last successful search
         lastSearchRef.current = {
           latitude,
           longitude,
           time: Date.now(),
         };
 
-        // Display result counts in the terminal
+        // Display result counts
         const parkCount = validPlaces.filter(
           (place) => place.type === "Park",
         ).length;
@@ -238,7 +216,7 @@ export default function MapScreen({ navigation }) {
         ).length;
 
         console.log(`Loaded ${parkCount} parks and ${trailCount} trails.`);
-        // Temporary testing logs
+
         console.log(
           "Places with photos:",
           validPlaces.filter((place) => place.photoName).length,
@@ -306,7 +284,6 @@ export default function MapScreen({ navigation }) {
         console.log(`Current location: lat: ${latitude}, lng: ${longitude}`);
 
         // Do not interrupt a manual search
-        // if GPS initialization finishes later
         if (
           searchingRef.current ||
           loadingRef.current ||
@@ -317,8 +294,7 @@ export default function MapScreen({ navigation }) {
 
         focusMap(latitude, longitude);
 
-        // Automatically retrieve nearby parks once.
-        // using the user's current GPS coordinates
+        // Automatically retrieve nearby parks
         await fetchNearbyPlaces(latitude, longitude);
       } catch (error) {
         console.warn("Location Error:", error);
@@ -335,7 +311,6 @@ export default function MapScreen({ navigation }) {
   // --------------------------------------------------
   // Search for a location using Google Geocoding
   async function performSearch() {
-    // Prevent overlapping search requests
     if (loadingRef.current || searchingRef.current) {
       return;
     }
@@ -351,12 +326,11 @@ export default function MapScreen({ navigation }) {
     }
 
     try {
-      // Indicate that geocoding is in progress
       searchingRef.current = true;
       setSearchingLocation(true);
       Keyboard.dismiss();
 
-      // Convert searched address into coordinates
+      // Convert address into coordinates
       const json = await Geocoder.from(searchLocation.trim());
 
       if (!json.results || json.results.length === 0) {
@@ -366,17 +340,15 @@ export default function MapScreen({ navigation }) {
 
       const location = json.results[0].geometry.location;
 
-      // Use reusable function to move the map
       focusMap(location.lat, location.lng);
 
-      // Retrieve parks around the searched location.
+      // Retrieve nearby parks
       await fetchNearbyPlaces(location.lat, location.lng);
     } catch (error) {
       console.warn("Geocoding Error:", error);
 
       Alert.alert("Search Error", "Unable to find this location.");
     } finally {
-      // Reset search loading state
       searchingRef.current = false;
       setSearchingLocation(false);
     }
@@ -394,6 +366,7 @@ export default function MapScreen({ navigation }) {
         "Location Unavailable",
         "Current location is not available yet.",
       );
+
       return;
     }
 
@@ -413,8 +386,6 @@ export default function MapScreen({ navigation }) {
       return;
     }
 
-    // Refresh the currently searched area.
-    // If no area was searched, use current GPS location.
     const location = searchCenter ?? currentLocation?.coords;
 
     if (!location) {
@@ -428,7 +399,7 @@ export default function MapScreen({ navigation }) {
 
     const { latitude, longitude } = location;
 
-    // forceRefresh = true bypasses the five-minute check
+    // Bypass the five-minute cache
     await fetchNearbyPlaces(latitude, longitude, true);
   }
 
@@ -498,31 +469,39 @@ export default function MapScreen({ navigation }) {
   }
 
   // --------------------------------------------------
-  // Filter real GOOGLE PLACES results
+  // Filter Google Places results
   const filteredPlaces = places.filter((place) => {
     if (activeFilter === "All") return true;
+
     if (activeFilter === "Parks") return place.type === "Park";
+
     if (activeFilter === "Trails") return place.type === "Trail";
 
     return true;
   });
 
   const suggestedPlaces = filteredPlaces.slice(0, 4);
-  // Combined loading condition
+
   const isBusy = loadingPlaces || searchingLocation;
 
+  // --------------------------------------------------
+  // Screen interface
   return (
     <View style={styles.container}>
       {/* Search bar and Saved Places */}
       <View style={styles.topSection}>
         <View style={styles.searchRow}>
           <View style={styles.searchBar}>
-            <Ionicons name="search-outline" size={18} color="#888" />
+            <Ionicons
+              name="search-outline"
+              size={18}
+              color={isDarkMode ? colors.placeholder : "#888"}
+            />
 
             <TextInput
               style={styles.searchInput}
               placeholder="Search for location"
-              placeholderTextColor="#AAA"
+              placeholderTextColor={isDarkMode ? colors.placeholder : "#AAA"}
               value={searchLocation}
               onChangeText={setSearchLocation}
               onSubmitEditing={performSearch}
@@ -535,21 +514,25 @@ export default function MapScreen({ navigation }) {
               accessibilityLabel="Search location"
             >
               {searchingLocation ? (
-                <ActivityIndicator size="small" color="#8F9E42" />
+                <ActivityIndicator size="small" color={colors.activeTint} />
               ) : (
                 <Ionicons
                   name="arrow-forward-circle"
                   size={23}
-                  color="#8F9E42"
+                  color={colors.activeTint}
                 />
               )}
             </Pressable>
           </View>
 
+          {/* Saved Places button */}
           <Pressable
             style={styles.savedButton}
             onPress={() =>
-              navigation.navigate("SavedFavourite", { places, searchCenter })
+              navigation.navigate("SavedFavourite", {
+                places,
+                searchCenter,
+              })
             }
           >
             <Ionicons name="heart-outline" size={17} color="#333" />
@@ -572,11 +555,18 @@ export default function MapScreen({ navigation }) {
                 setSelectedPlaceId(null);
               }}
             >
-              <Text style={styles.filterText}>{filter}</Text>
+              <Text
+                style={[
+                  styles.filterText,
+                  activeFilter === filter && styles.activeFilterText,
+                ]}
+              >
+                {filter}
+              </Text>
             </Pressable>
           ))}
 
-          {/* Difficulty requires trail metadata. */}
+          {/* Difficulty requires trail metadata */}
           {/* <View style={[styles.filterButton, styles.disabledFilter]}>
             <Text style={styles.filterText}>Difficulty⌄</Text>
           </View> */}
@@ -597,10 +587,12 @@ export default function MapScreen({ navigation }) {
         showsUserLocation={locationGranted}
         showsMyLocationButton={false}
         mapType="satellite"
+        userInterfaceStyle={isDarkMode ? "dark" : "light"}
       >
         {/* Custom park and trail markers */}
         {filteredPlaces.map((place) => {
           const isSelected = selectedPlaceId === place.id;
+
           const isTrail = place.type === "Trail";
 
           return (
@@ -657,7 +649,11 @@ export default function MapScreen({ navigation }) {
         disabled={isBusy}
         accessibilityLabel="Go to current location"
       >
-        <Ionicons name="locate-outline" size={24} color="#333" />
+        <Ionicons
+          name="locate-outline"
+          size={24}
+          color={isDarkMode ? colors.text : "#333"}
+        />
       </Pressable>
 
       {/* Refresh nearby parks */}
@@ -672,9 +668,16 @@ export default function MapScreen({ navigation }) {
         accessibilityLabel="Refresh nearby places"
       >
         {loadingPlaces ? (
-          <ActivityIndicator size="small" color="#333" />
+          <ActivityIndicator
+            size="small"
+            color={isDarkMode ? colors.text : "#333"}
+          />
         ) : (
-          <Ionicons name="refresh-outline" size={23} color="#333" />
+          <Ionicons
+            name="refresh-outline"
+            size={23}
+            color={isDarkMode ? colors.text : "#333"}
+          />
         )}
       </Pressable>
 
@@ -698,22 +701,23 @@ export default function MapScreen({ navigation }) {
         {/* Loading state */}
         {isBusy && suggestedPlaces.length === 0 ? (
           <View style={styles.statusContainer}>
-            <ActivityIndicator color="#8F9E42" />
+            <ActivityIndicator color={colors.activeTint} />
 
             <Text style={styles.statusText}>
               Finding nearby parks and trails...
             </Text>
           </View>
-        ) : // Error State
-        placesError && places.length === 0 ? (
+        ) : placesError && places.length === 0 ? (
+          // Error state
           <View style={styles.statusContainer}>
             <Text style={styles.statusText}>{placesError}</Text>
+
             <Pressable onPress={refreshPlaces}>
               <Text style={styles.retryText}>Try Again</Text>
             </Pressable>
           </View>
-        ) : // Empty Results
-        suggestedPlaces.length === 0 ? (
+        ) : suggestedPlaces.length === 0 ? (
+          // Empty results
           <View style={styles.statusContainer}>
             <Text style={styles.statusText}>
               {!searchCenter
@@ -740,11 +744,11 @@ export default function MapScreen({ navigation }) {
                 ]}
                 onPress={() => selectPlace(place)}
               >
-                {/* Placeholder until park photo API is added */}
+                {/* Place photo */}
                 <View style={styles.imageContainer}>
                   <PlacePhoto place={place} style={styles.placePhoto} />
 
-                  {/* Park / Trails category */}
+                  {/* Park / Trail category */}
                   <View
                     pointerEvents="none"
                     style={[
@@ -772,7 +776,7 @@ export default function MapScreen({ navigation }) {
                     <Text style={styles.typeBadgeText}>{place.type}</Text>
                   </View>
 
-                  {/* Favourite Button */}
+                  {/* Favourite button */}
                   <Pressable
                     style={styles.heartButton}
                     onPress={(event) => {
@@ -796,18 +800,20 @@ export default function MapScreen({ navigation }) {
                   </Pressable>
                 </View>
 
-                {/* Horizontal container for name and arrow */}
+                {/* Place name and details button */}
                 <View style={styles.placeNameRow}>
                   <Text style={styles.placeName}>{place.name}</Text>
 
-                  {/* Open selected place details */}
                   <Pressable
                     style={styles.viewDetailsButton}
                     onPress={(event) => {
                       event.stopPropagation();
-                      navigation.navigate("DetailPlace", { place });
+
+                      navigation.navigate("DetailPlace", {
+                        place,
+                      });
                     }}
-                    hitSlop={8} // Touch Area
+                    hitSlop={8}
                     accessibilityRole="button"
                     accessibilityLabel={`View details for ${place.name}`}
                   >
@@ -815,7 +821,7 @@ export default function MapScreen({ navigation }) {
                   </Pressable>
                 </View>
 
-                {/*Category and distance information */}
+                {/* Category and distance information */}
                 <View style={styles.placeDetails}>
                   <PlaceInfo place={place} />
                 </View>
@@ -828,301 +834,322 @@ export default function MapScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-  },
-
-  topSection: {
-    paddingTop: 65,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-    backgroundColor: "#FEFCFA",
-    zIndex: 2,
-  },
-
-  searchRow: {
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 12,
-  },
-
-  searchBar: {
-    flex: 1,
-    height: 38,
-    borderWidth: 1,
-    borderColor: "#B5BA74",
-    borderRadius: 9,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    gap: 8,
-  },
-
-  searchInput: {
-    flex: 1,
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-    color: "#333",
-  },
-
-  savedButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#D4D88E",
-    borderRadius: 9,
-    paddingHorizontal: 12,
-    gap: 6,
-  },
-
-  savedText: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 12,
-    color: "#333",
-  },
-
-  filterRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-
-  filterButton: {
-    borderWidth: 1,
-    borderColor: "#444",
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-  },
-
-  activeFilterButton: {
-    backgroundColor: "#D4D88E",
-    borderColor: "#8F9E42",
-  },
-
-  disabledFilter: {
-    opacity: 0.45,
-  },
-
-  filterText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 11,
-    color: "#333",
-  },
-
-  map: {
-    flex: 1,
-    width: "100%",
-  },
-
-  locationButton: {
-    position: "absolute",
-    right: 15,
-    top: 210,
-    width: 45,
-    height: 45,
-    backgroundColor: "#FEFCFA",
-    borderRadius: 23,
-    justifyContent: "center",
-    alignItems: "center",
-    elevation: 4,
-    zIndex: 2,
-  },
-
-  refreshButton: {
-    position: "absolute",
-    right: 15,
-    top: 265,
-    width: 45,
-    height: 45,
-    backgroundColor: "#FEFCFA",
-    borderRadius: 23,
-    justifyContent: "center",
-    alignItems: "center",
-    elevation: 4,
-    zIndex: 2,
-  },
-
-  //Disabled map control appearance
-  disabledButton: {
-    opacity: 0.6,
-  },
-
-  suggestionsSection: {
-    backgroundColor: "#FEFCFA",
-    paddingTop: 18,
-    paddingBottom: 20,
-  },
-
-  suggestionsHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    marginBottom: 15,
-  },
-
-  sectionTitle: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 15,
-    color: "#333",
-  },
-
-  viewAllText: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 12,
-    color: "#8F9E42",
-  },
-
-  cardList: {
-    paddingRight: 18,
-  },
-
-  placeCard: {
-    width: 210,
-    marginLeft: 18,
-    backgroundColor: "#CFE5FD",
-    borderRadius: 8,
-    overflow: "hidden",
-  },
-
-  selectedCard: {
-    borderWidth: 2,
-    borderColor: "#8F9E42",
-  },
-
-  // Container for shared photo,
-  // category badge and favourite button
-  imageContainer: {
-    height: 115,
-    position: "relative",
-  },
-
-  //Controls PlacePhoto dimensions
-  placePhoto: {
-    width: "100%",
-    height: "100%",
-  },
-  // Park / Trail category badge
-  typeBadge: {
-    position: "absolute",
-    top: 8,
-    left: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-
-  //Category badge text
-  typeBadgeText: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 10,
-    color: "#333",
-  },
-  placeDetails: {
-    paddingHorizontal: 12,
-    paddingTop: 4,
-    paddingBottom: 12,
-  },
-  heartButton: {
-    position: "absolute",
-    top: 8,
-    right: 8,
-    backgroundColor: "#D4D88E",
-    borderRadius: 8,
-    padding: 7,
-
-    // Keep button dimensions consistent
-    minWidth: 35,
-    minHeight: 35,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  // Separate pressable area for map selection
-  placeInformation: {
-    flexGrow: 1,
-  },
-
-  placeName: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 12,
-    color: "#333",
-    flex: 1,
-    // paddingHorizontal: 12,
-    // paddingTop: 12,
-  },
-  placeNameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingTop: 10,
-    gap: 8,
-  },
-  placeDistance: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 11,
-    color: "#555",
-    paddingHorizontal: 12,
-    paddingTop: 4,
-    paddingBottom: 12,
-  },
-
-  statusContainer: {
-    minHeight: 110,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 20,
-  },
-
-  statusText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-    color: "#555",
-    textAlign: "center",
-  },
-
-  retryText: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 12,
-    color: "#8F9E42",
-  },
-
-  // Custom park and trail map marker
-  customMarker: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 2,
-    borderColor: "#FFFFFF",
-
-    // Android shadow
-    elevation: 4,
-
-    // iOS shadow
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
+// --------------------------------------------------
+// Dynamic styles based on Light Mode or Dark Mode
+const createStyles = (colors, isDarkMode) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
     },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-  },
 
-  // View Details button
-  viewDetailsButton: {
-    backgroundColor: "#D4D88E",
-    borderRadius: 6,
-    width: 28,
-    height: 28,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-});
+    topSection: {
+      paddingTop: 65,
+      paddingHorizontal: 16,
+      paddingBottom: 10,
+      backgroundColor: colors.background,
+      zIndex: 2,
+    },
+
+    searchRow: {
+      flexDirection: "row",
+      gap: 10,
+      marginBottom: 12,
+    },
+
+    // --------------------------------------------------
+    // Search bar
+    searchBar: {
+      flex: 1,
+      height: 38,
+      borderWidth: 1,
+      borderColor: isDarkMode ? colors.green : "#B5BA74",
+      backgroundColor: isDarkMode ? colors.input : colors.background,
+      borderRadius: 9,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 12,
+      gap: 8,
+    },
+
+    searchInput: {
+      flex: 1,
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: isDarkMode ? colors.text : "#333",
+    },
+
+    // --------------------------------------------------
+    // Saved Places button
+    savedButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.green,
+      borderRadius: 9,
+      paddingHorizontal: 12,
+      gap: 6,
+    },
+
+    savedText: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 12,
+      color: "#333",
+    },
+
+    // --------------------------------------------------
+    // Filter buttons
+    filterRow: {
+      flexDirection: "row",
+      gap: 8,
+    },
+
+    filterButton: {
+      borderWidth: 1,
+      borderColor: isDarkMode ? "#777" : "#444",
+      borderRadius: 20,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+    },
+
+    activeFilterButton: {
+      backgroundColor: colors.green,
+      borderColor: colors.activeTint,
+    },
+
+    activeFilterText: {
+      color: "#333",
+    },
+
+    disabledFilter: {
+      opacity: 0.45,
+    },
+
+    filterText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: isDarkMode ? colors.text : "#333",
+    },
+
+    // --------------------------------------------------
+    // Map
+    map: {
+      flex: 1,
+      width: "100%",
+    },
+
+    // Current location button
+    locationButton: {
+      position: "absolute",
+      right: 15,
+      top: 210,
+      width: 45,
+      height: 45,
+      backgroundColor: isDarkMode ? colors.card : colors.background,
+      borderRadius: 23,
+      justifyContent: "center",
+      alignItems: "center",
+      elevation: 4,
+      zIndex: 2,
+    },
+
+    // Refresh button
+    refreshButton: {
+      position: "absolute",
+      right: 15,
+      top: 265,
+      width: 45,
+      height: 45,
+      backgroundColor: isDarkMode ? colors.card : colors.background,
+      borderRadius: 23,
+      justifyContent: "center",
+      alignItems: "center",
+      elevation: 4,
+      zIndex: 2,
+    },
+
+    disabledButton: {
+      opacity: 0.6,
+    },
+
+    // --------------------------------------------------
+    // Suggested places section
+    suggestionsSection: {
+      backgroundColor: colors.background,
+      paddingTop: 18,
+      paddingBottom: 20,
+    },
+
+    suggestionsHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: 20,
+      marginBottom: 15,
+    },
+
+    sectionTitle: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 15,
+      color: isDarkMode ? colors.text : "#333",
+    },
+
+    viewAllText: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 12,
+      color: colors.activeTint,
+    },
+
+    cardList: {
+      paddingRight: 18,
+    },
+
+    // --------------------------------------------------
+    // Place cards
+    placeCard: {
+      width: 210,
+      marginLeft: 18,
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      borderRadius: 8,
+      overflow: "hidden",
+    },
+
+    selectedCard: {
+      borderWidth: 2,
+      borderColor: colors.activeTint,
+    },
+
+    imageContainer: {
+      height: 115,
+      position: "relative",
+    },
+
+    placePhoto: {
+      width: "100%",
+      height: "100%",
+    },
+
+    // Park / Trail category badge
+    typeBadge: {
+      position: "absolute",
+      top: 8,
+      left: 8,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 7,
+      paddingVertical: 4,
+      borderRadius: 6,
+    },
+
+    typeBadgeText: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 10,
+      color: "#333",
+    },
+
+    placeDetails: {
+      paddingHorizontal: 12,
+      paddingTop: 4,
+      paddingBottom: 12,
+    },
+
+    // Favourite button
+    heartButton: {
+      position: "absolute",
+      top: 8,
+      right: 8,
+      backgroundColor: colors.green,
+      borderRadius: 8,
+      padding: 7,
+      minWidth: 35,
+      minHeight: 35,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+
+    placeInformation: {
+      flexGrow: 1,
+    },
+
+    placeName: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#333",
+      flex: 1,
+    },
+
+    placeNameRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 12,
+      paddingTop: 10,
+      gap: 8,
+    },
+
+    placeDistance: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: isDarkMode ? colors.text : "#555",
+      paddingHorizontal: 12,
+      paddingTop: 4,
+      paddingBottom: 12,
+    },
+
+    // --------------------------------------------------
+    // Loading, error and empty states
+    statusContainer: {
+      minHeight: 110,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 10,
+      paddingHorizontal: 20,
+    },
+
+    statusText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#555",
+      textAlign: "center",
+    },
+
+    retryText: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 12,
+      color: colors.activeTint,
+    },
+
+    // --------------------------------------------------
+    // Custom park and trail map markers
+    customMarker: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      justifyContent: "center",
+      alignItems: "center",
+      borderWidth: 2,
+      borderColor: "#FFFFFF",
+
+      // Android shadow
+      elevation: 4,
+
+      // iOS shadow
+      shadowColor: "#000",
+      shadowOffset: {
+        width: 0,
+        height: 2,
+      },
+      shadowOpacity: 0.2,
+      shadowRadius: 3,
+    },
+
+    // View Details button
+    viewDetailsButton: {
+      backgroundColor: colors.green,
+      borderRadius: 6,
+      width: 28,
+      height: 28,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+  });
