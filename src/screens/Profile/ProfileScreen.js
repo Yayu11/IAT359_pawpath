@@ -10,8 +10,15 @@ import {
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
-
-import { firebase_auth } from "../../firebaseConfig";
+import {
+  collection,
+  getDocs,
+  query,
+  orderBy,
+  deleteDoc,
+  doc,
+} from "firebase/firestore";
+import { db, firebase_auth } from "../../firebaseConfig";
 
 import {
   initializeProfileDB,
@@ -25,6 +32,7 @@ import { chooseProfilePhoto } from "../../utils/profileImages";
 export default function ProfileScreen({ navigation }) {
   const [profilePhoto, setProfilePhoto] = useState(null);
   const [pets, setPets] = useState([]);
+  const [loggedActivities, setLogActivities] = useState([]);
 
   // Current authenticated Firebase user
   const user = firebase_auth.currentUser;
@@ -48,11 +56,48 @@ export default function ProfileScreen({ navigation }) {
     }
   }, [user?.uid]);
 
+  // Get saved logged activities
+  const loadActivities = useCallback(async () => {
+    if (!user) return;
+
+    try {
+      const activitiesRef = collection(db, "users", user.uid, "activities");
+      const q = query(activitiesRef, orderBy("createdAt", "desc"));
+      const snapshot = await getDocs(q);
+      const savedActivities = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+      setLogActivities(savedActivities);
+    } catch (error) {
+      console.log("Activity load error:", error);
+    }
+  }, [user?.uid]);
+
+  const deleteActivity = async (activityId) => {
+    try {
+      const activityRef = doc(db, "users", user.uid, "activities", activityId);
+
+      await deleteDoc(activityRef);
+
+      // Remove the deleted activity from the screen
+      setLogActivities((prevActivities) =>
+        prevActivities.filter((activity) => activity.id !== activityId),
+      );
+
+      Alert.alert("Deleted", "Activity deleted successfully.");
+    } catch (error) {
+      console.log("Delete activity error:", error);
+      Alert.alert("Error", "Unable to delete activity.");
+    }
+  };
+
   // Reload profile when returning to this screen
   useFocusEffect(
     useCallback(() => {
       loadProfile();
-    }, [loadProfile]),
+      loadActivities();
+    }, [loadProfile, loadActivities]),
   );
 
   // Change user's profile photo
@@ -209,6 +254,42 @@ export default function ProfileScreen({ navigation }) {
           </Pressable>
         ))
       )}
+
+      {/* Logged Activities Info */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Logged Activities</Text>
+      </View>
+      {loggedActivities.length === 0 ? (
+        <Text style={styles.emptyText}>No walks logged yet.</Text>
+      ) : (
+        loggedActivities.map((activity) => (
+          <View key={activity.id} style={styles.activityCard}>
+            <Text style={styles.activityTitle}>{activity.title || "Walk"}</Text>
+
+            <Text style={styles.activityDetail}>
+              Distance: {activity.distance}
+            </Text>
+
+            <Text style={styles.activityDetail}>Time: {activity.time}</Text>
+
+            <Text style={styles.activityDetail}>
+              Bathroom Breaks: {activity.breaks || "Not specified"}
+            </Text>
+
+            {activity.createdAt && (
+              <Text style={styles.activityDate}>
+                {activity.createdAt.toDate().toLocaleDateString()}
+              </Text>
+            )}
+            <Pressable
+              style={styles.deleteButton}
+              onPress={() => deleteActivity(activity.id)}
+            >
+              <Text style={styles.deleteButtonText}>Delete Activity</Text>
+            </Pressable>
+          </View>
+        ))
+      )}
     </ScrollView>
   );
 }
@@ -360,5 +441,33 @@ const styles = StyleSheet.create({
     fontFamily: "PawPath-Regular",
     fontSize: 12,
     color: "#555",
+  },
+
+  // Saved logged activites
+  activityCard: {
+    backgroundColor: "#CFE5FD",
+    padding: 16,
+    borderRadius: 20,
+    marginBottom: 12,
+  },
+  activityTitle: {
+    fontFamily: "PawPath-SemiBold",
+    fontSize: 16,
+  },
+  activityDetail: {
+    fontFamily: "PawPath-Regular",
+    fontSize: 12,
+    color: "#666",
+    marginBottom: 2,
+  },
+  activityDate: {
+    fontSize: 14,
+    color: "#999",
+    marginTop: 8,
+  },
+  emptyText: {
+    color: "#888",
+    textAlign: "center",
+    marginVertical: 20,
   },
 });
