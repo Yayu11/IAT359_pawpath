@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 
 import {
+  ActivityIndicator,
   Alert,
   Image,
   Pressable,
@@ -25,12 +26,20 @@ import * as ImageManipulator from "expo-image-manipulator";
 // SQLite for pet profiles
 import { initializeProfileDB, getPets } from "../../utils/profileDB";
 
+// Retrieve saved memories from Firestore
+import { getMemories, formatDisplayDate } from "../../utils/calendarStorage";
+
 // Appearance
 import { useTheme } from "../../utils/ThemeContext";
 
 export default function ProfileScreen({ navigation }) {
   const [profilePhoto, setProfilePhoto] = useState(null);
   const [pets, setPets] = useState([]);
+
+  // Saved memories
+  const [memories, setMemories] = useState([]);
+  const [loadingMemories, setLoadingMemories] = useState(true);
+  const [memoriesError, setMemoriesError] = useState("");
 
   // Current authenticated Firebase user
   const user = firebase_auth.currentUser;
@@ -41,11 +50,12 @@ export default function ProfileScreen({ navigation }) {
   const [signingOut, setSigningOut] = useState(false);
 
   // Retrieve current appearance
-  const { theme, colors, changeTheme } = useTheme();
+  const { theme, colors, isDarkMode, changeTheme } = useTheme();
 
   // Create styles based on current appearance
-  const styles = createStyles(colors);
+  const styles = createStyles(colors, isDarkMode);
 
+  // --------------------------------------------------
   // Load user profile from Firestore
   // Load pet profiles from SQLite
   const loadProfile = useCallback(async () => {
@@ -76,6 +86,7 @@ export default function ProfileScreen({ navigation }) {
     }
   }, [user?.uid]);
 
+  // --------------------------------------------------
   // Reload profile when returning to this screen
   useFocusEffect(
     useCallback(() => {
@@ -83,6 +94,55 @@ export default function ProfileScreen({ navigation }) {
     }, [loadProfile]),
   );
 
+  // --------------------------------------------------
+  // Load saved memories from Firestore
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      async function loadMemories() {
+        try {
+          setLoadingMemories(true);
+          setMemoriesError("");
+
+          if (!user) {
+            setMemories([]);
+            return;
+          }
+
+          // Retrieve memories saved in Calendar
+          const savedMemories = await getMemories();
+
+          // Sort memories by date, newest first
+          const sortedMemories = [...savedMemories].sort((a, b) =>
+            (b.date || "").localeCompare(a.date || ""),
+          );
+
+          if (active) {
+            setMemories(sortedMemories);
+          }
+        } catch (error) {
+          console.log("Memory loading error:", error);
+
+          if (active) {
+            setMemoriesError("Unable to load logged activities.");
+          }
+        } finally {
+          if (active) {
+            setLoadingMemories(false);
+          }
+        }
+      }
+
+      loadMemories();
+
+      return () => {
+        active = false;
+      };
+    }, [user?.uid]),
+  );
+
+  // --------------------------------------------------
   // Change the user's profile photo
   async function handleChangePhoto() {
     if (!user || savingPhoto || signingOut) return;
@@ -209,7 +269,7 @@ export default function ProfileScreen({ navigation }) {
             // authentication session from AsyncStorage
             await signOut(firebase_auth);
 
-            // App.js redirects the user to LogInScreen
+            // App.js redirects to LogInScreen
           } catch (error) {
             console.log("Sign out error:", error);
 
@@ -222,6 +282,7 @@ export default function ProfileScreen({ navigation }) {
     ]);
   }
 
+  // --------------------------------------------------
   // Navigate to Add Pet screen
   function openAddPet() {
     navigation.navigate("PetForm");
@@ -258,6 +319,19 @@ export default function ProfileScreen({ navigation }) {
     });
   }
 
+  // --------------------------------------------------
+  // Open saved memory in CalendarStack
+  function openMemoryDetail(memory) {
+    navigation.navigate("Calendar", {
+      screen: "MemoryDetail",
+      params: {
+        date: memory.date,
+      },
+      initial: false,
+    });
+  }
+
+  // --------------------------------------------------
   // Format birthday for display
   function formatBirthday(value) {
     if (!value) return "";
@@ -267,6 +341,69 @@ export default function ProfileScreen({ navigation }) {
     return `${day}-${month}-${year}`;
   }
 
+  // --------------------------------------------------
+  // Render one logged activity
+  function renderMemory(memory) {
+    return (
+      <Pressable
+        key={memory.id}
+        style={styles.activityCard}
+        onPress={() => openMemoryDetail(memory)}
+      >
+        {/* Memory information */}
+        <View style={styles.activityInfo}>
+          {/* Saved memory date */}
+          {memory.date && (
+            <Text style={styles.activityDate}>
+              {formatDisplayDate(memory.date)}
+            </Text>
+          )}
+
+          {/* Saved memory caption */}
+          <Text style={styles.activityTitle}>
+            {memory.caption?.trim() || "Walk Memory"}
+          </Text>
+
+          {/* Saved memory location */}
+          {memory.location ? (
+            <View style={styles.activityLocationRow}>
+              <Ionicons
+                name="location-outline"
+                size={15}
+                color={isDarkMode ? colors.text : "#555"}
+              />
+
+              <Text style={styles.activityLocation}>{memory.location}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Saved memory photo */}
+        {memory.imageUri ? (
+          <Image
+            source={{ uri: memory.imageUri }}
+            style={styles.activityImage}
+            resizeMode="cover"
+          />
+        ) : (
+          <View style={styles.activityImagePlaceholder}>
+            <Ionicons
+              name="image-outline"
+              size={40}
+              color={isDarkMode ? colors.text : "#555"}
+            />
+
+            <Text style={styles.activityPlaceholderText}>
+              No photo available
+            </Text>
+          </View>
+        )}
+      </Pressable>
+    );
+  }
+
+  // --------------------------------------------------
+  // Screen interface
   return (
     <ScrollView
       style={styles.container}
@@ -368,8 +505,62 @@ export default function ProfileScreen({ navigation }) {
         ))
       )}
 
-      {/* Settings buttons */}
+      {/* -------------------------------------------- */}
+      {/* Logged activities section */}
+      <View style={styles.activitiesSection}>
+        <Text style={styles.activitiesTitle}>Logged activities</Text>
+
+        {loadingMemories ? (
+          // Loading state
+          <View style={styles.activityStatus}>
+            <ActivityIndicator size="small" color={colors.activeTint} />
+          </View>
+        ) : memoriesError ? (
+          // Error state
+          <View style={styles.activityStatus}>
+            <Text style={styles.emptyActivityText}>{memoriesError}</Text>
+          </View>
+        ) : memories.length === 0 ? (
+          // Empty activities state
+          <View style={styles.emptyActivityCard}>
+            <Ionicons
+              name="images-outline"
+              size={35}
+              color={isDarkMode ? colors.text : "#555"}
+            />
+
+            <Text style={styles.emptyActivityTitle}>
+              No logged activities yet
+            </Text>
+
+            <Text style={styles.emptyActivityText}>
+              Create a memory in your calendar to see it here.
+            </Text>
+
+            <Pressable
+              style={styles.createMemoryButton}
+              onPress={() =>
+                navigation.navigate("Calendar", {
+                  screen: "CreateMemory",
+                  initial: false,
+                })
+              }
+            >
+              <Text style={styles.createMemoryText}>Create Memory</Text>
+            </Pressable>
+          </View>
+        ) : (
+          // Display all saved memories
+          memories.map((memory) => renderMemory(memory))
+        )}
+      </View>
+
+      {/* -------------------------------------------- */}
+      {/* Settings buttons at the bottom */}
       <View style={styles.settingsContainer}>
+        {/* Thin grey divider */}
+        <View style={styles.divider} />
+
         {/* Appearance button */}
         <Pressable
           style={[styles.appearanceButton, signingOut && styles.disabledButton]}
@@ -397,8 +588,9 @@ export default function ProfileScreen({ navigation }) {
   );
 }
 
+// --------------------------------------------------
 // Dynamic styles based on selected appearance
-const createStyles = (colors) =>
+const createStyles = (colors, isDarkMode) =>
   StyleSheet.create({
     container: {
       flex: 1,
@@ -406,12 +598,15 @@ const createStyles = (colors) =>
     },
 
     content: {
+      flexGrow: 1,
       paddingHorizontal: 20,
       paddingTop: 55,
       paddingBottom: 40,
     },
 
+    // --------------------------------------------------
     // User profile
+
     userRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -455,7 +650,9 @@ const createStyles = (colors) =>
       color: colors.text,
     },
 
+    // --------------------------------------------------
     // Pet section header
+
     sectionHeader: {
       flexDirection: "row",
       alignItems: "center",
@@ -466,7 +663,7 @@ const createStyles = (colors) =>
     sectionTitle: {
       fontFamily: "PawPath-Regular",
       fontSize: 15,
-      color: colors.secondaryText,
+      color: isDarkMode ? colors.text : colors.secondaryText,
     },
 
     actions: {
@@ -487,7 +684,9 @@ const createStyles = (colors) =>
       color: colors.cardText,
     },
 
+    // --------------------------------------------------
     // Empty pet card
+
     emptyPetCard: {
       backgroundColor: colors.green,
       borderRadius: 6,
@@ -508,7 +707,9 @@ const createStyles = (colors) =>
       color: colors.cardText,
     },
 
+    // --------------------------------------------------
     // Saved pet cards
+
     petCard: {
       backgroundColor: colors.green,
       borderRadius: 20,
@@ -550,9 +751,148 @@ const createStyles = (colors) =>
       color: "#555",
     },
 
+    // --------------------------------------------------
+    // Logged activities section
+
+    activitiesSection: {
+      marginTop: 28,
+      marginBottom: 20,
+    },
+
+    activitiesTitle: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 15,
+      color: isDarkMode ? colors.text : colors.secondaryText,
+      marginBottom: 18,
+    },
+
+    // Individual logged activity card
+    activityCard: {
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      borderRadius: 20,
+      overflow: "hidden",
+      marginBottom: 18,
+    },
+
+    // Information above the memory photo
+    activityInfo: {
+      paddingHorizontal: 15,
+      paddingVertical: 18,
+      gap: 5,
+    },
+
+    activityDate: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#555",
+    },
+
+    activityTitle: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 16,
+      color: colors.text,
+      marginBottom: 4,
+    },
+
+    activityLocationRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+    },
+
+    activityLocation: {
+      flex: 1,
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#555",
+    },
+
+    // Memory photo
+    activityImage: {
+      width: "100%",
+      height: 210,
+    },
+
+    activityImagePlaceholder: {
+      width: "100%",
+      height: 180,
+      backgroundColor: isDarkMode ? "#405548" : "#B6CDB2",
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 8,
+    },
+
+    activityPlaceholderText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#555",
+    },
+
+    // --------------------------------------------------
+    // Activity loading and empty states
+
+    activityStatus: {
+      paddingVertical: 25,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    emptyActivityCard: {
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      borderRadius: 15,
+      paddingVertical: 25,
+      paddingHorizontal: 20,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 10,
+    },
+
+    emptyActivityTitle: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 13,
+      color: colors.text,
+      textAlign: "center",
+    },
+
+    emptyActivityText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: isDarkMode ? colors.text : "#555",
+      textAlign: "center",
+      lineHeight: 18,
+    },
+
+    createMemoryButton: {
+      backgroundColor: colors.green,
+      paddingHorizontal: 18,
+      paddingVertical: 9,
+      borderRadius: 7,
+      marginTop: 5,
+    },
+
+    createMemoryText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: colors.cardText,
+    },
+
+    // --------------------------------------------------
+    // Thin grey divider
+
+    divider: {
+      height: 1,
+      backgroundColor: isDarkMode ? "#555555" : "#CCCCCC",
+      width: "100%",
+      marginTop: 10,
+      marginBottom: 5,
+    },
+
+    // --------------------------------------------------
     // Settings buttons container
+
     settingsContainer: {
-      marginTop: 25,
+      marginTop: "auto",
+      paddingTop: 25,
       marginBottom: 15,
       gap: 10,
     },
@@ -584,7 +924,7 @@ const createStyles = (colors) =>
     signOutText: {
       fontFamily: "PawPath-Regular",
       fontSize: 11,
-      color: colors.secondaryText,
+      color: isDarkMode ? colors.text : colors.secondaryText,
     },
 
     disabledButton: {
