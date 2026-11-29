@@ -22,6 +22,7 @@ import { firebase_functions } from "../firebaseConfig";
 
 import PlacePhoto from "./PlacePhoto";
 import PlaceInfo from "./PlaceInfo";
+import { useTheme } from "../utils/ThemeContext";
 
 import {
   getFavourites,
@@ -35,6 +36,11 @@ export default function LocationPicker({
   onSelectLocation,
   returnPlaceObject = false,
 }) {
+  // --------------------------------------------------
+  // Color Theme
+  const { colors, isDarkMode } = useTheme();
+  const styles = createStyles(colors, isDarkMode);
+
   // --------------------------------------------------
   // Search and filter states
   const [searchText, setSearchText] = useState("");
@@ -396,7 +402,11 @@ export default function LocationPicker({
           {/* Indicate previously saved locations */}
           {isSaved && <Ionicons name="heart" size={18} color="#F46C6C" />}
 
-          <Ionicons name="chevron-forward" size={18} color="#333" />
+          <Ionicons
+            name="chevron-forward"
+            size={18}
+            color={colors.secondaryText}
+          />
         </Pressable>
       </View>
     );
@@ -424,7 +434,7 @@ export default function LocationPicker({
               accessibilityLabel="Close location picker"
               accessibilityRole="button"
             >
-              <Ionicons name="close" size={25} color="#333" />
+              <Ionicons name="close" size={25} color={colors.cardText} />
             </Pressable>
 
             <Text style={styles.title}>Choose Location</Text>
@@ -432,7 +442,11 @@ export default function LocationPicker({
 
           {/* Search / manual location input */}
           <View style={styles.searchBar}>
-            <Ionicons name="search-outline" size={20} color="#777" />
+            <Ionicons
+              name="search-outline"
+              size={20}
+              color={colors.placeholder}
+            />
 
             <TextInput
               style={styles.searchInput}
@@ -449,7 +463,11 @@ export default function LocationPicker({
                 onPress={() => setSearchText("")}
                 accessibilityLabel="Clear search"
               >
-                <Ionicons name="close-circle" size={20} color="#999" />
+                <Ionicons
+                  name="close-circle"
+                  size={20}
+                  color={colors.placeholder}
+                />
               </Pressable>
             )}
           </View>
@@ -461,7 +479,11 @@ export default function LocationPicker({
               onPress={selectManualLocation}
               accessibilityRole="button"
             >
-              <Ionicons name="location-outline" size={23} color="#8F9E42" />
+              <Ionicons
+                name="location-outline"
+                size={23}
+                color={colors.activeTint}
+              />
 
               <View style={styles.manualInfo}>
                 <Text style={styles.manualTitle}>
@@ -473,7 +495,7 @@ export default function LocationPicker({
                 </Text>
               </View>
 
-              <Ionicons name="checkmark" size={22} color="#8F9E42" />
+              <Ionicons name="checkmark" size={22} color={colors.activeTint} />
             </Pressable>
           )}
 
@@ -488,7 +510,12 @@ export default function LocationPicker({
                 ]}
                 onPress={() => handleFilterChange(filter)}
               >
-                <Text style={styles.filterText}>
+                <Text
+                  style={[
+                    styles.filterText,
+                    activeFilter === filter && styles.activeFilterText,
+                  ]}
+                >
                   {filter === "Saved" ? "Saved Places" : filter}
                 </Text>
               </Pressable>
@@ -507,7 +534,7 @@ export default function LocationPicker({
           {/* Loading, error and result states */}
           {isLoading ? (
             <View style={styles.statusContainer}>
-              <ActivityIndicator size="large" color="#8F9E42" />
+              <ActivityIndicator size="large" color={colors.activeTint} />
 
               <Text style={styles.statusText}>
                 {activeFilter === "Saved"
@@ -517,7 +544,11 @@ export default function LocationPicker({
             </View>
           ) : currentError ? (
             <View style={styles.statusContainer}>
-              <Ionicons name="location-outline" size={32} color="#B5BA74" />
+              <Ionicons
+                name="location-outline"
+                size={32}
+                color={colors.activeTint}
+              />
 
               <Text style={styles.statusText}>{currentError}</Text>
 
@@ -548,7 +579,7 @@ export default function LocationPicker({
               contentContainerStyle={styles.list}
               viewabilityConfig={viewabilityConfig}
               onViewableItemsChanged={onViewableItemsChanged}
-              extraData={visibleIds}
+              extraData={{ visibleIds, savedIds, isDarkMode }}
               initialNumToRender={6}
               maxToRenderPerBatch={6}
               windowSize={3}
@@ -563,206 +594,224 @@ export default function LocationPicker({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-  },
+const createStyles = (colors, isDarkMode) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
 
-  keyboardContainer: {
-    flex: 1,
-    paddingHorizontal: 25,
-  },
+    keyboardContainer: {
+      flex: 1,
+      paddingHorizontal: 25,
+    },
 
-  // Header
-  header: {
-    minHeight: 55,
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 10,
-    marginBottom: 20,
-  },
+    // --------------------------------------------------
+    // Header
+    header: {
+      minHeight: 55,
+      justifyContent: "center",
+      alignItems: "center",
+      marginTop: 10,
+      marginBottom: 20,
+    },
 
-  closeButton: {
-    position: "absolute",
-    left: 0,
-    width: 42,
-    height: 42,
-    borderRadius: 25,
-    backgroundColor: "#D4D88E",
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 1,
-  },
+    closeButton: {
+      position: "absolute",
+      left: 0,
+      width: 42,
+      height: 42,
+      borderRadius: 25,
+      backgroundColor: colors.green,
+      justifyContent: "center",
+      alignItems: "center",
+      zIndex: 1,
+    },
 
-  title: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 18,
-    color: "#222",
-  },
+    title: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 18,
+      color: colors.text,
+    },
 
-  // Search bar
-  searchBar: {
-    minHeight: 45,
-    borderWidth: 1,
-    borderColor: "#B5BA74",
-    borderRadius: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    gap: 10,
-    marginBottom: 15,
-  },
+    // --------------------------------------------------
+    // Search bar
+    searchBar: {
+      minHeight: 45,
+      borderWidth: 1,
+      borderColor: "#B5BA74",
+      borderRadius: 8,
 
-  searchInput: {
-    flex: 1,
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-    color: "#222",
-    paddingVertical: 12,
-  },
+      // Match current appearance
+      backgroundColor: isDarkMode ? colors.input : colors.background,
 
-  // Manual location option
-  manualLocation: {
-    backgroundColor: "#E9EBCB",
-    borderRadius: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 12,
-    gap: 12,
-    marginBottom: 15,
-  },
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 12,
+      gap: 10,
+      marginBottom: 15,
+    },
 
-  manualInfo: {
-    flex: 1,
-    gap: 4,
-  },
+    searchInput: {
+      flex: 1,
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: colors.text,
+      paddingVertical: 12,
+    },
 
-  manualTitle: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 13,
-    color: "#333",
-  },
+    // --------------------------------------------------
+    // Manual location option
+    manualLocation: {
+      // Preserve original light mode background
+      backgroundColor: isDarkMode ? "#383D2C" : "#E9EBCB",
 
-  manualSubtitle: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 11,
-    color: "#666",
-  },
+      borderRadius: 8,
+      flexDirection: "row",
+      alignItems: "center",
+      padding: 12,
+      gap: 12,
+      marginBottom: 15,
+    },
 
-  // Category filters
-  filterRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 7,
-    marginBottom: 20,
-  },
+    manualInfo: {
+      flex: 1,
+      gap: 4,
+    },
 
-  filterButton: {
-    borderWidth: 1,
-    borderColor: "#555",
-    borderRadius: 20,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-  },
+    manualTitle: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 13,
+      color: colors.text,
+    },
 
-  activeFilter: {
-    backgroundColor: "#D4D88E",
-    borderColor: "#8F9E42",
-  },
+    manualSubtitle: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: colors.secondaryText,
+    },
 
-  filterText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 11,
-    color: "#333",
-  },
+    // --------------------------------------------------
+    // Category filters
+    filterRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 7,
+      marginBottom: 20,
+    },
 
-  sectionTitle: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 13,
-    color: "#555",
-    marginBottom: 5,
-  },
+    filterButton: {
+      borderWidth: 1,
+      borderColor: isDarkMode ? "#777" : "#555",
+      borderRadius: 20,
+      paddingHorizontal: 11,
+      paddingVertical: 7,
+    },
 
-  sourceText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 10,
-    color: "#777",
-    textAlign: "right",
-    marginBottom: 5,
-  },
+    activeFilter: {
+      backgroundColor: colors.green,
+      borderColor: colors.activeTint,
+    },
 
-  // Place list
-  list: {
-    paddingBottom: 30,
-  },
+    filterText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: colors.text,
+    },
 
-  placeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: "#DDD",
-    gap: 12,
-  },
+    // [NEW] Keep selected filter text dark
+    activeFilterText: {
+      color: colors.cardText,
+    },
 
-  placeImage: {
-    width: 70,
-    height: 65,
-    borderRadius: 8,
-  },
+    sectionTitle: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 13,
+      color: colors.secondaryText,
+      marginBottom: 5,
+    },
 
-  placeSelection: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    minHeight: 65,
-  },
+    sourceText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 10,
+      color: colors.secondaryText,
+      textAlign: "right",
+      marginBottom: 5,
+    },
 
-  placeInfo: {
-    flex: 1,
-    gap: 6,
-  },
+    // --------------------------------------------------
+    // Place list
+    list: {
+      paddingBottom: 30,
+    },
 
-  placeName: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 13,
-    color: "#222",
-  },
+    placeRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      gap: 12,
+    },
 
-  disabledRow: {
-    opacity: 0.5,
-  },
+    placeImage: {
+      width: 70,
+      height: 65,
+      borderRadius: 8,
+    },
 
-  // Loading and error states
-  statusContainer: {
-    paddingVertical: 30,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-  },
+    placeSelection: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      minHeight: 65,
+    },
 
-  statusText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-    color: "#777",
-    textAlign: "center",
-    lineHeight: 19,
-  },
+    placeInfo: {
+      flex: 1,
+      gap: 6,
+    },
 
-  retryText: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 13,
-    color: "#8F9E42",
-  },
+    placeName: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 13,
+      color: colors.text,
+    },
 
-  emptyText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-    color: "#777",
-    textAlign: "center",
-    marginTop: 30,
-    lineHeight: 21,
-  },
-});
+    disabledRow: {
+      opacity: 0.5,
+    },
+
+    // --------------------------------------------------
+    // Loading and error states
+    statusContainer: {
+      paddingVertical: 30,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 12,
+    },
+
+    statusText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: colors.secondaryText,
+      textAlign: "center",
+      lineHeight: 19,
+    },
+
+    retryText: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 13,
+      color: colors.activeTint,
+    },
+
+    emptyText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: colors.secondaryText,
+      textAlign: "center",
+      marginTop: 30,
+      lineHeight: 21,
+    },
+  });
