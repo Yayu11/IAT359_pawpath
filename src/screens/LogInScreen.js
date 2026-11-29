@@ -63,7 +63,6 @@ export default function LogInScreen({ navigation }) {
       >
         {/* PawPath Logo */}
         <View style={styles.logoContainer}>
-          {/* <Text style={styles.logo}> LOGO </Text> */}
           <Image
             source={require("../../assets/img/PawPath-Logo icon.png")}
             style={styles.logoImg}
@@ -113,15 +112,6 @@ export default function LogInScreen({ navigation }) {
               {loading ? "LOGGING IN..." : "LOG IN"}
             </Text>
           </Pressable>
-
-          <Pressable
-            onPress={() =>
-              Alert.alert(
-                "Forgot Password",
-                "Password reset will be added later",
-              )
-            }
-          ></Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
