@@ -4,11 +4,15 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 
 import { useFocusEffect } from "@react-navigation/native";
@@ -16,6 +20,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 // Firebase
 import { firebase_auth, db } from "../../firebaseConfig";
+
 import {
   doc,
   getDoc,
@@ -26,7 +31,8 @@ import {
   orderBy,
   deleteDoc,
 } from "firebase/firestore";
-import { signOut } from "firebase/auth";
+
+import { signOut, updateProfile } from "firebase/auth";
 
 // Image picker and image compression
 import * as ImagePicker from "expo-image-picker";
@@ -34,9 +40,6 @@ import * as ImageManipulator from "expo-image-manipulator";
 
 // SQLite for pet profiles
 import { initializeProfileDB, getPets } from "../../utils/profileDB";
-
-// Retrieve saved memories from Firestore
-import { getMemories, formatDisplayDate } from "../../utils/calendarStorage";
 
 // Appearance
 import { useTheme } from "../../utils/ThemeContext";
@@ -48,15 +51,16 @@ export default function ProfileScreen({ navigation }) {
   // Logged activities
   const [loggedActivities, setLogActivities] = useState([]);
 
-  // Saved memories
-  const [memories, setMemories] = useState([]);
-  const [loadingMemories, setLoadingMemories] = useState(true);
-  const [memoriesError, setMemoriesError] = useState("");
-
   // Current authenticated Firebase user
   const user = firebase_auth.currentUser;
 
   const [username, setUsername] = useState(user?.displayName || "Pet Parent");
+
+  // Edit username
+  const [showUsernameModal, setShowUsernameModal] = useState(false);
+
+  const [newUsername, setNewUsername] = useState("");
+  const [savingUsername, setSavingUsername] = useState(false);
 
   const [savingPhoto, setSavingPhoto] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -70,6 +74,7 @@ export default function ProfileScreen({ navigation }) {
   // --------------------------------------------------
   // Load user profile from Firestore
   // Load pet profiles from SQLite
+
   const loadProfile = useCallback(async () => {
     if (!user) return;
 
@@ -98,26 +103,38 @@ export default function ProfileScreen({ navigation }) {
     }
   }, [user?.uid]);
 
+  // --------------------------------------------------
   // Get saved logged activities
+
   const loadActivities = useCallback(async () => {
     const user = firebase_auth.currentUser;
+
     if (!user) return;
 
     try {
       const activitiesRef = collection(db, "users", user.uid, "activities");
+
       const q = query(activitiesRef, orderBy("createdAt", "desc"));
+
       const snapshot = await getDocs(q);
+
       const savedActivities = snapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
       }));
+
       setLogActivities(savedActivities);
     } catch (error) {
       console.log("Activity load error:", error);
     }
   }, [user?.uid]);
 
+  // --------------------------------------------------
+  // Delete logged activity
+
   const deleteActivity = async (activityId) => {
+    if (!user) return;
+
     try {
       const activityRef = doc(db, "users", user.uid, "activities", activityId);
 
@@ -131,12 +148,14 @@ export default function ProfileScreen({ navigation }) {
       Alert.alert("Deleted", "Activity deleted successfully.");
     } catch (error) {
       console.log("Delete activity error:", error);
+
       Alert.alert("Error", "Unable to delete activity.");
     }
   };
 
   // --------------------------------------------------
   // Reload profile when returning to this screen
+
   useFocusEffect(
     useCallback(() => {
       loadProfile();
@@ -145,7 +164,91 @@ export default function ProfileScreen({ navigation }) {
   );
 
   // --------------------------------------------------
+  // Open edit username popup
+
+  function handleEditUsername() {
+    if (!user || savingUsername || signingOut) return;
+
+    // Display current username in the input
+    setNewUsername(username);
+    setShowUsernameModal(true);
+  }
+
+  // --------------------------------------------------
+  // Save updated username
+
+  async function handleSaveUsername() {
+    if (!user || savingUsername || signingOut) return;
+
+    const updatedUsername = newUsername.trim();
+
+    // Validate username
+    if (!updatedUsername) {
+      Alert.alert("Missing Information", "Please enter a username.");
+
+      return;
+    }
+
+    if (updatedUsername.length > 30) {
+      Alert.alert("Invalid Username", "Username cannot exceed 30 characters.");
+
+      return;
+    }
+
+    // Close the popup if username has not changed
+    if (updatedUsername === username) {
+      setShowUsernameModal(false);
+      return;
+    }
+
+    try {
+      setSavingUsername(true);
+
+      // Reference current user's Firestore document
+      const userReference = doc(db, "users", user.uid);
+
+      // Update username in Firestore
+      await setDoc(
+        userReference,
+        {
+          username: updatedUsername,
+        },
+        {
+          merge: true,
+        },
+      );
+
+      // Update displayed username
+      setUsername(updatedUsername);
+
+      // Update Firebase Authentication display name
+      try {
+        await updateProfile(user, {
+          displayName: updatedUsername,
+        });
+      } catch (error) {
+        console.log("Display name sync error:", error);
+
+        Alert.alert(
+          "Username Saved",
+          "Your username was saved, but the authentication display name could not be updated.",
+        );
+      }
+
+      // Close edit username popup
+      setShowUsernameModal(false);
+    } catch (error) {
+      console.log("Username update error:", error);
+
+      Alert.alert("Error", "Unable to update username.");
+    } finally {
+      setSavingUsername(false);
+    }
+  }
+
+  // --------------------------------------------------
   // Change the user's profile photo
+
   async function handleChangePhoto() {
     if (!user || savingPhoto || signingOut) return;
 
@@ -219,6 +322,7 @@ export default function ProfileScreen({ navigation }) {
 
   // --------------------------------------------------
   // Update appearance and save it to AsyncStorage
+
   async function updateAppearance(newTheme) {
     try {
       await changeTheme(newTheme);
@@ -251,8 +355,9 @@ export default function ProfileScreen({ navigation }) {
 
   // --------------------------------------------------
   // Sign out with confirmation
+
   function handleSignOut() {
-    if (signingOut || savingPhoto) return;
+    if (signingOut || savingPhoto || savingUsername) return;
 
     Alert.alert("Sign Out", "Are you sure you want to sign out?", [
       {
@@ -271,7 +376,7 @@ export default function ProfileScreen({ navigation }) {
             // authentication session from AsyncStorage
             await signOut(firebase_auth);
 
-            // App.js redirects to LogInScreen
+            // App.js redirects the user to LogInScreen
           } catch (error) {
             console.log("Sign out error:", error);
 
@@ -286,6 +391,7 @@ export default function ProfileScreen({ navigation }) {
 
   // --------------------------------------------------
   // Navigate to Add Pet screen
+
   function openAddPet() {
     navigation.navigate("PetForm");
   }
@@ -323,6 +429,7 @@ export default function ProfileScreen({ navigation }) {
 
   // --------------------------------------------------
   // Format birthday for display
+
   function formatBirthday(value) {
     if (!value) return "";
 
@@ -333,11 +440,13 @@ export default function ProfileScreen({ navigation }) {
 
   // --------------------------------------------------
   // Screen interface
+
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
     >
       {/* User profile */}
       <View style={styles.userRow}>
@@ -362,10 +471,24 @@ export default function ProfileScreen({ navigation }) {
           />
         </Pressable>
 
-        {/* Username retrieved from Firestore */}
-        <Text style={styles.username}>{username}</Text>
+        {/* Username and edit button */}
+        <View style={styles.usernameContainer}>
+          <Text style={styles.username}>{username}</Text>
+
+          <Pressable
+            style={styles.editUsernameButton}
+            onPress={handleEditUsername}
+            disabled={savingUsername || signingOut}
+            accessibilityLabel="Edit username"
+          >
+            <Ionicons name="pencil-outline" size={14} color="#333" />
+          </Pressable>
+        </View>
       </View>
+
+      {/* -------------------------------------------- */}
       {/* Pet section */}
+
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Your furry friends</Text>
 
@@ -382,6 +505,7 @@ export default function ProfileScreen({ navigation }) {
           </View>
         )}
       </View>
+
       {/* Empty pet state */}
       {pets.length === 0 ? (
         <Pressable style={styles.emptyPetCard} onPress={openAddPet}>
@@ -432,7 +556,9 @@ export default function ProfileScreen({ navigation }) {
         ))
       )}
 
+      {/* -------------------------------------------- */}
       {/* Logged Activities Info */}
+
       <View style={styles.logSectionHeader}>
         <Text style={styles.sectionTitle}>Logged Activities</Text>
       </View>
@@ -473,11 +599,16 @@ export default function ProfileScreen({ navigation }) {
                 <Text style={styles.activityTitle}>
                   {activity.title || "Walk"}
                 </Text>
+
                 <Pressable
                   style={styles.deleteButton}
                   onPress={() => deleteActivity(activity.id)}
                 >
-                  <Ionicons name="trash-outline" size={20} color="#0f0e0f" />
+                  <Ionicons
+                    name="trash-outline"
+                    size={20}
+                    color={isDarkMode ? colors.text : "#0f0e0f"}
+                  />
                 </Pressable>
               </View>
 
@@ -488,8 +619,9 @@ export default function ProfileScreen({ navigation }) {
 
                 <Text style={styles.activityDetail}>Time: {activity.time}</Text>
               </View>
+
               <Text style={styles.activityDetail}>
-                Bathroom Breaks: {activity.breaks || "Not specified"}
+                Bathroom Breaks: {activity.breaks ?? "Not specified"}
               </Text>
 
               {activity.createdAt && (
@@ -498,6 +630,7 @@ export default function ProfileScreen({ navigation }) {
                 </Text>
               )}
             </View>
+
             {/* Display photo */}
             {activity.imageUri && (
               <Image
@@ -512,6 +645,7 @@ export default function ProfileScreen({ navigation }) {
 
       {/* -------------------------------------------- */}
       {/* Settings buttons at the bottom */}
+
       <View style={styles.settingsContainer}>
         {/* Thin grey divider */}
         <View style={styles.divider} />
@@ -529,22 +663,96 @@ export default function ProfileScreen({ navigation }) {
         <Pressable
           style={[
             styles.signOutButton,
-            (signingOut || savingPhoto) && styles.disabledButton,
+            (signingOut || savingPhoto || savingUsername) &&
+              styles.disabledButton,
           ]}
           onPress={handleSignOut}
-          disabled={signingOut || savingPhoto}
+          disabled={signingOut || savingPhoto || savingUsername}
         >
           <Text style={styles.signOutText}>
             {signingOut ? "Signing Out..." : "Sign Out"}
           </Text>
         </Pressable>
       </View>
+
+      {/* -------------------------------------------- */}
+      {/* Edit username modal */}
+
+      <Modal
+        visible={showUsernameModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!savingUsername) {
+            setShowUsernameModal(false);
+          }
+        }}
+      >
+        <KeyboardAvoidingView
+          style={styles.usernameModalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          {/* Close popup by tapping outside */}
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => {
+              if (!savingUsername) {
+                setShowUsernameModal(false);
+              }
+            }}
+          />
+
+          <View style={styles.usernameModalContent}>
+            <Text style={styles.usernameModalTitle}>Edit Username</Text>
+
+            {/* Username input */}
+            <TextInput
+              style={styles.usernameInput}
+              value={newUsername}
+              onChangeText={setNewUsername}
+              placeholder="Enter your username"
+              placeholderTextColor={isDarkMode ? colors.placeholder : "#666"}
+              maxLength={30}
+              autoFocus
+              editable={!savingUsername}
+              returnKeyType="done"
+              onSubmitEditing={handleSaveUsername}
+            />
+
+            {/* Save changes button */}
+            <Pressable
+              style={[
+                styles.saveUsernameButton,
+                savingUsername && styles.disabledButton,
+              ]}
+              onPress={handleSaveUsername}
+              disabled={savingUsername}
+            >
+              {savingUsername ? (
+                <ActivityIndicator size="small" color="#333" />
+              ) : (
+                <Text style={styles.saveUsernameText}>Save Changes</Text>
+              )}
+            </Pressable>
+
+            {/* Cancel button */}
+            <Pressable
+              style={styles.cancelUsernameButton}
+              onPress={() => setShowUsernameModal(false)}
+              disabled={savingUsername}
+            >
+              <Text style={styles.cancelUsernameText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </ScrollView>
   );
 }
 
 // --------------------------------------------------
 // Dynamic styles based on selected appearance
+
 const createStyles = (colors, isDarkMode) =>
   StyleSheet.create({
     container: {
@@ -599,10 +807,27 @@ const createStyles = (colors, isDarkMode) =>
       bottom: 0,
     },
 
+    usernameContainer: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+
     username: {
       fontFamily: "PawPath-Medium",
       fontSize: 27,
       color: colors.text,
+      flexShrink: 1,
+    },
+
+    editUsernameButton: {
+      backgroundColor: colors.green,
+      width: 25,
+      height: 25,
+      borderRadius: 6,
+      justifyContent: "center",
+      alignItems: "center",
     },
 
     // --------------------------------------------------
@@ -651,6 +876,11 @@ const createStyles = (colors, isDarkMode) =>
       gap: 9,
     },
 
+    catIcon: {
+      width: 48,
+      height: 48,
+    },
+
     dogIcon: {
       width: 48,
       height: 48,
@@ -673,55 +903,6 @@ const createStyles = (colors, isDarkMode) =>
       minHeight: 130,
       marginBottom: 14,
     },
-
-    petBirthday: {
-      fontFamily: "PawPath-Regular",
-      fontSize: 12,
-      color: "#555",
-    },
-
-    // Logged activities card
-    logSectionHeader: {
-      marginTop: 15,
-      marginBottom: 15,
-    },
-    activityCard: {
-      backgroundColor: "#CFE5FD",
-      padding: 16,
-      borderRadius: 20,
-      marginBottom: 12,
-    },
-    activityTitle: {
-      fontFamily: "PawPath-SemiBold",
-      fontSize: 16,
-    },
-    activityDetail: {
-      fontFamily: "PawPath-Regular",
-      fontSize: 12,
-      lineHeight: 15,
-      color: "#666",
-    },
-    activityDate: {
-      fontSize: 14,
-      color: "#999",
-    },
-    detailLayout: {
-      flexDirection: "row",
-      gap: 20,
-      alignItems: "center",
-    },
-    emptyText: {
-      color: "#888",
-      textAlign: "center",
-      marginVertical: 20,
-    },
-    deleteIcon: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginTop: 15,
-    },
-    deleteButton: {},
 
     petPhoto: {
       width: 130,
@@ -758,13 +939,11 @@ const createStyles = (colors, isDarkMode) =>
     // --------------------------------------------------
     // Logged activities section
 
-    activitiesTitle: {
-      fontFamily: "PawPath-Regular",
-      fontSize: 15,
-      color: isDarkMode ? colors.text : colors.secondaryText,
+    logSectionHeader: {
+      marginTop: 15,
+      marginBottom: 15,
     },
 
-    // Individual logged activity card
     activityCard: {
       backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
       borderRadius: 20,
@@ -773,11 +952,24 @@ const createStyles = (colors, isDarkMode) =>
       gap: 5,
     },
 
-    // Information above the memory photo
     activityInfo: {
       paddingHorizontal: 18,
       marginBottom: 10,
       gap: 5,
+    },
+
+    activityTitle: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 16,
+      color: colors.text,
+      flexShrink: 1,
+    },
+
+    activityDetail: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      lineHeight: 15,
+      color: isDarkMode ? colors.text : "#666",
     },
 
     activityDate: {
@@ -786,48 +978,30 @@ const createStyles = (colors, isDarkMode) =>
       color: isDarkMode ? colors.text : "#555",
     },
 
-    activityLocationRow: {
+    detailLayout: {
       flexDirection: "row",
+      gap: 20,
       alignItems: "center",
-      gap: 5,
+      flexWrap: "wrap",
     },
 
-    activityLocation: {
-      flex: 1,
-      fontFamily: "PawPath-Regular",
-      fontSize: 12,
-      color: isDarkMode ? colors.text : "#555",
+    deleteIcon: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginTop: 15,
+      gap: 10,
     },
+
+    deleteButton: {},
 
     activityImage: {
-      width: "auto",
+      width: "100%",
       height: 200,
     },
 
-    // Memory photo
-    activityImagePlaceholder: {
-      width: "100%",
-      height: 180,
-      backgroundColor: isDarkMode ? "#405548" : "#B6CDB2",
-      justifyContent: "center",
-      alignItems: "center",
-      gap: 8,
-    },
-
-    activityPlaceholderText: {
-      fontFamily: "PawPath-Regular",
-      fontSize: 12,
-      color: isDarkMode ? colors.text : "#555",
-    },
-
     // --------------------------------------------------
-    // Activity loading and empty states
-
-    activityStatus: {
-      paddingVertical: 25,
-      alignItems: "center",
-      justifyContent: "center",
-    },
+    // Empty activity state
 
     emptyActivityCard: {
       backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
@@ -921,5 +1095,77 @@ const createStyles = (colors, isDarkMode) =>
 
     disabledButton: {
       opacity: 0.5,
+    },
+
+    // --------------------------------------------------
+    // Edit username modal
+
+    usernameModalOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.55)",
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 30,
+    },
+
+    modalBackdrop: {
+      ...StyleSheet.absoluteFillObject,
+    },
+
+    usernameModalContent: {
+      width: "100%",
+      maxWidth: 400,
+      backgroundColor: colors.modal,
+      borderRadius: 18,
+      padding: 24,
+      gap: 12,
+    },
+
+    usernameModalTitle: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 18,
+      color: colors.text,
+      textAlign: "center",
+      marginBottom: 8,
+    },
+
+    usernameInput: {
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      borderRadius: 8,
+      paddingHorizontal: 14,
+      paddingVertical: 13,
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+      color: colors.text,
+      marginBottom: 8,
+    },
+
+    saveUsernameButton: {
+      backgroundColor: colors.green,
+      borderRadius: 8,
+      paddingVertical: 12,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    saveUsernameText: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 13,
+      color: colors.cardText,
+    },
+
+    cancelUsernameButton: {
+      borderWidth: 1,
+      borderColor: colors.green,
+      borderRadius: 8,
+      paddingVertical: 12,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    cancelUsernameText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: colors.text,
     },
   });
