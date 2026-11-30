@@ -1,5 +1,4 @@
 // the same photo retrieval code in all three screens
-
 import { useEffect, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { httpsCallable } from "firebase/functions";

@@ -719,7 +719,7 @@ const createStyles = (colors, isDarkMode) =>
       color: colors.text,
     },
 
-    // [NEW] Keep selected filter text dark
+    // Keep selected filter text dark
     activeFilterText: {
       color: colors.cardText,
     },
