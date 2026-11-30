@@ -5,6 +5,9 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { formatDate, parseDate } from "../utils/calendarStorage";
 
+// Appearance
+import { useTheme } from "../utils/ThemeContext";
+
 // Define the weekday labels
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -14,6 +17,10 @@ export default function MonthCalendar({
   memories = [],
   compact = false,
 }) {
+  // Appearance
+  const { colors, isDarkMode } = useTheme();
+  const styles = createStyles(colors, isDarkMode);
+
   const [visibleMonth, setVisibleMonth] = useState(
     parseDate(selectedDate || formatDate(new Date())),
   );
@@ -37,6 +44,7 @@ export default function MonthCalendar({
 
   const cells = Array.from({ length: totalCells }, (_, index) => {
     const day = index - firstWeekday + 1;
+
     return day >= 1 && day <= daysInMonth ? day : null;
   });
 
@@ -49,7 +57,11 @@ export default function MonthCalendar({
       {/* Month navigation */}
       <View style={styles.monthHeader}>
         <Pressable onPress={() => changeMonth(-1)}>
-          <Ionicons name="chevron-back" size={20} color="#333" />
+          <Ionicons
+            name="chevron-back"
+            size={20}
+            color={isDarkMode ? colors.text : "#333"}
+          />
         </Pressable>
 
         <Text style={styles.monthTitle}>
@@ -60,11 +72,15 @@ export default function MonthCalendar({
         </Text>
 
         <Pressable onPress={() => changeMonth(1)}>
-          <Ionicons name="chevron-forward" size={20} color="#333" />
+          <Ionicons
+            name="chevron-forward"
+            size={20}
+            color={isDarkMode ? colors.text : "#333"}
+          />
         </Pressable>
       </View>
 
-      {/*Weekday Labels  */}
+      {/* Weekday labels */}
       <View style={styles.weekRow}>
         {WEEKDAYS.map((weekday) => (
           <View key={weekday} style={styles.weekCell}>
@@ -98,7 +114,15 @@ export default function MonthCalendar({
             >
               {day !== null && (
                 <>
-                  <Text style={styles.dayText}>{day}</Text>
+                  <Text
+                    style={[
+                      styles.dayText,
+                      isSelected && styles.selectedDayText,
+                    ]}
+                  >
+                    {day}
+                  </Text>
+
                   {!compact && memory?.imageUri && (
                     <Image
                       source={{ uri: memory.imageUri }}
@@ -116,70 +140,95 @@ export default function MonthCalendar({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    width: "100%",
-  },
-  monthHeader: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 20,
-    marginBottom: 20,
-  },
-  monthTitle: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-    color: "#000000",
-  },
-  weekRow: {
-    flexDirection: "row",
-    marginBottom: 8,
-  },
-  weekCell: {
-    width: "14.2857%",
-    alignItems: "center",
-  },
-  weekText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 10,
-    color: "#3B3B3B",
-  },
-  calendarGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
-  dayCell: {
-    width: "14.2857%",
-    alignItems: "flex-start",
-    justifyContent: "flex-start",
-    // Add space around the date number
-    paddingTop: 5,
-    paddingLeft: 5,
-    borderWidth: 0.2,
-    borderColor: "rgba(59,59,59,0.3) ",
-  },
-  regularCell: {
-    height: 75,
-  },
-  compactCell: {
-    height: 40,
-    borderWidth: 0,
-  },
-  selectedCell: {
-    backgroundColor: "#D4D88E",
-  },
-  dayText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 11,
-    color: "#000",
-  },
-  memoryThumbnail: {
-    width: "100%",
-    height: 45,
-    borderRadius: 4,
-    marginTop: 4,
-    paddingBottom: 2,
-    paddingRight: 5,
-  },
-});
+// --------------------------------------------------
+// Dynamic styles based on Light Mode or Dark Mode
+const createStyles = (colors, isDarkMode) =>
+  StyleSheet.create({
+    container: {
+      width: "100%",
+    },
+
+    // Month navigation
+    monthHeader: {
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 20,
+      marginBottom: 20,
+    },
+
+    monthTitle: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: colors.text,
+    },
+
+    // Weekday labels
+    weekRow: {
+      flexDirection: "row",
+      marginBottom: 8,
+    },
+
+    weekCell: {
+      width: "14.2857%",
+      alignItems: "center",
+    },
+
+    weekText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 10,
+      color: isDarkMode ? colors.text : "#3B3B3B",
+    },
+
+    // Calendar grid
+    calendarGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+    },
+
+    dayCell: {
+      width: "14.2857%",
+      alignItems: "flex-start",
+      justifyContent: "flex-start",
+      paddingTop: 5,
+      paddingLeft: 5,
+      borderWidth: 0.2,
+      borderColor: isDarkMode ? "#555555" : "rgba(59,59,59,0.3)",
+    },
+
+    regularCell: {
+      height: 75,
+    },
+
+    compactCell: {
+      height: 40,
+      borderWidth: 0,
+    },
+
+    // Selected date background
+    selectedCell: {
+      backgroundColor: colors.green,
+    },
+
+    // White date numbers in Dark Mode
+    dayText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: colors.text,
+    },
+
+    // Keep selected date text black on green
+    selectedDayText: {
+      color: colors.cardText,
+    },
+
+    // Memory photo
+    memoryThumbnail: {
+      width: "100%",
+      height: 45,
+      borderRadius: 4,
+      marginTop: 4,
+      paddingBottom: 2,
+      paddingRight: 5,
+    },
+  });

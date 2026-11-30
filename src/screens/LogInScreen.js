@@ -63,7 +63,6 @@ export default function LogInScreen({ navigation }) {
       >
         {/* PawPath Logo */}
         <View style={styles.logoContainer}>
-          {/* <Text style={styles.logo}> LOGO </Text> */}
           <Image
             source={require("../../assets/img/PawPath-Logo icon.png")}
             style={styles.logoImg}
@@ -113,17 +112,6 @@ export default function LogInScreen({ navigation }) {
               {loading ? "LOGGING IN..." : "LOG IN"}
             </Text>
           </Pressable>
-
-          <Pressable
-            onPress={() =>
-              Alert.alert(
-                "Forgot Password",
-                "Password reset will be added later",
-              )
-            }
-          >
-            <Text style={styles.forgotPasswordText}>Forgot your Password?</Text>
-          </Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -152,7 +140,6 @@ const styles = StyleSheet.create({
   },
   logoText: {
     fontSize: 28,
-    // fontWeight: "bold",
     fontFamily: "PawPath-Bold",
     color: "#000",
     marginTop: 10,
@@ -192,12 +179,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "500",
     color: "#000",
-  },
-  forgotPasswordText: {
-    fontFamily: "PawPath-Regular",
-    color: "#5E5E5E",
-    fontSize: 13,
-    // marginTop: 5,
-    textAlign: "center",
   },
 });

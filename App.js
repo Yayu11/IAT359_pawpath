@@ -1,18 +1,28 @@
-import { NavigationContainer } from "@react-navigation/native";
+import {
+  NavigationContainer,
+  DefaultTheme,
+  DarkTheme,
+} from "@react-navigation/native";
+
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 
 import { onAuthStateChanged } from "firebase/auth";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
+
 import { ActivityIndicator, View, Text, StyleSheet } from "react-native";
 
 // Fonts
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 
 // Firebase
 import { firebase_auth } from "./src/firebaseConfig";
+
+// Theme
+import { ThemeProvider, useTheme } from "./src/utils/ThemeContext";
 
 // Screens
 import LogInScreen from "./src/screens/LogInScreen";
@@ -32,25 +42,24 @@ const Tab = createBottomTabNavigator();
 // Keep splash screen visible while loading
 SplashScreen.preventAutoHideAsync();
 
-// Temporary placeholder for other tabs
-function PlaceholderScreen({ route }) {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>{route.name} Screen</Text>
-      <Text>This screen will be added later</Text>
-    </View>
-  );
-}
-
 // Bottom Tab Navigation
 function ProtectedLayout() {
+  const { colors } = useTheme();
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: "#8F9E42",
-        tabBarInactiveTintColor: "#3F3F3F",
-        tabBarStyle: styles.tabBar,
+
+        tabBarActiveTintColor: colors.activeTint,
+        tabBarInactiveTintColor: colors.inactiveTint,
+
+        tabBarStyle: [
+          styles.tabBar,
+          {
+            backgroundColor: colors.tabBar,
+          },
+        ],
 
         tabBarIcon: ({ color, size }) => {
           let iconName;
@@ -82,7 +91,9 @@ function ProtectedLayout() {
       <Tab.Screen
         name="Map"
         component={MapStack}
-        options={{ popToTopOnBlur: true }}
+        options={{
+          popToTopOnBlur: true,
+        }}
       />
 
       <Tab.Screen
@@ -107,12 +118,16 @@ function ProtectedLayout() {
   );
 }
 
-export default function App() {
+// Main application
+function AppContent() {
   // Store authenticated user
   const [user, setUser] = useState(null);
 
   // Check Firebase loading
   const [loading, setLoading] = useState(true);
+
+  // Retrieve current appearance
+  const { colors, isDarkMode, themeLoading } = useTheme();
 
   // Load custom fonts
   const [fontsLoaded, fontError] = useFonts({
@@ -123,7 +138,6 @@ export default function App() {
   });
 
   // Listen for authentication changes
-  //Listen for authentication state changes
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(firebase_auth, (currentUser) => {
       setUser(currentUser);
@@ -135,40 +149,68 @@ export default function App() {
 
   // Hide splash screen when ready
   useEffect(() => {
-    if ((fontsLoaded || fontError) && !loading) {
+    if ((fontsLoaded || fontError) && !loading && !themeLoading) {
       SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError, loading]);
+  }, [fontsLoaded, fontError, loading, themeLoading]);
 
-  // Wait for fonts
-  if (!fontsLoaded && !fontError) {
+  // Wait for fonts, Firebase and saved theme
+  if ((!fontsLoaded && !fontError) || loading || themeLoading) {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" />
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: colors.background,
+          },
+        ]}
+      >
+        <ActivityIndicator size="large" color={colors.activeTint} />
       </View>
     );
   }
 
+  // Font loading error
   if (fontError) {
     return (
-      <View style={styles.container}>
-        <Text>Unable to load custom fonts.</Text>
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: colors.background,
+          },
+        ]}
+      >
+        <Text style={{ color: colors.text }}>Unable to load custom fonts.</Text>
       </View>
     );
   }
 
-  // Wait for Firebase
-  if (loading) {
-    return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  // Set React Navigation appearance
+  const baseTheme = isDarkMode ? DarkTheme : DefaultTheme;
+
+  const navigationTheme = {
+    ...baseTheme,
+
+    colors: {
+      ...baseTheme.colors,
+      primary: colors.activeTint,
+      background: colors.background,
+      card: colors.tabBar,
+      text: colors.text,
+      border: isDarkMode ? "#444444" : "#E0E0E0",
+    },
+  };
 
   return (
-    <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <NavigationContainer theme={navigationTheme}>
+      <StatusBar style={isDarkMode ? "light" : "dark"} />
+
+      <Stack.Navigator
+        screenOptions={{
+          headerShown: false,
+        }}
+      >
         {user ? (
           <Stack.Screen name="ProtectedArea" component={ProtectedLayout} />
         ) : (
@@ -183,10 +225,18 @@ export default function App() {
   );
 }
 
+// Wrap the entire application in ThemeProvider
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FEFCFA",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -198,7 +248,6 @@ const styles = StyleSheet.create({
   },
 
   tabBar: {
-    backgroundColor: "#FAF9F6",
     paddingTop: 5,
     paddingBottom: 8,
   },

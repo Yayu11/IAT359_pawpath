@@ -12,6 +12,10 @@ import {
   View,
 } from "react-native";
 
+// Appearance
+import { useTheme } from "../../utils/ThemeContext";
+
+// Shared components
 import PlacePhoto from "../../components/PlacePhoto";
 import PlaceInfo from "../../components/PlaceInfo";
 
@@ -23,7 +27,11 @@ import {
 const EMPTY_PLACES = [];
 
 export default function SavedFavouriteScreen({ navigation, route }) {
-  //Reuse nearby place information from MapScreen
+  // Appearance
+  const { colors, isDarkMode } = useTheme();
+  const styles = createStyles(colors, isDarkMode);
+
+  // Reuse nearby place information from MapScreen
   const places = route.params?.places ?? EMPTY_PLACES;
 
   // Get the current search area's coordinates
@@ -71,6 +79,7 @@ export default function SavedFavouriteScreen({ navigation, route }) {
 
           if (active) {
             setLoadingError("Unable to load saved places.");
+
             Alert.alert("Error", "Unable to load saved places.");
           }
         } finally {
@@ -94,6 +103,7 @@ export default function SavedFavouriteScreen({ navigation, route }) {
 
     try {
       setRemovingId(placeId);
+
       await removeFavourite(placeId);
 
       setFavourites((previous) =>
@@ -148,24 +158,42 @@ export default function SavedFavouriteScreen({ navigation, route }) {
     );
   }
 
+  // --------------------------------------------------
+  // Screen interface
   return (
     <View style={styles.container}>
+      {/* Back button */}
       <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
-        <Ionicons name="arrow-back" size={18} color="#333" />
+        <Ionicons
+          name="arrow-back"
+          size={18}
+          color={isDarkMode ? colors.text : "#333"}
+        />
+
         <Text style={styles.backText}>Back</Text>
       </Pressable>
 
+      {/* Page title */}
       <Text style={styles.title}>Saved Places</Text>
 
       {loading ? (
-        <ActivityIndicator size="large" color="#8F9E42" style={styles.loader} />
+        // Loading state
+        <ActivityIndicator
+          size="large"
+          color={colors.activeTint}
+          style={styles.loader}
+        />
       ) : loadingError ? (
         // Display the actual loading error
         <Text style={styles.emptyText}>{loadingError}</Text>
       ) : favourites.length === 0 ? (
         // Empty state
         <View style={styles.emptyContainer}>
-          <Ionicons name="heart-outline" size={42} color="#B5BA74" />
+          <Ionicons
+            name="heart-outline"
+            size={42}
+            color={isDarkMode ? colors.green : "#B5BA74"}
+          />
 
           <Text style={styles.emptyText}>No saved places yet.</Text>
 
@@ -192,6 +220,7 @@ export default function SavedFavouriteScreen({ navigation, route }) {
             extraData={{
               visibleIds,
               removingId,
+              isDarkMode,
             }}
             initialNumToRender={6}
             maxToRenderPerBatch={6}
@@ -203,124 +232,151 @@ export default function SavedFavouriteScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-    paddingHorizontal: 22,
-    paddingTop: 55,
-  },
+// --------------------------------------------------
+// Dynamic styles based on Light Mode or Dark Mode
+const createStyles = (colors, isDarkMode) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+      paddingHorizontal: 22,
+      paddingTop: 55,
+    },
 
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginBottom: 35,
-  },
+    // --------------------------------------------------
+    // Back button
 
-  backText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-    color: "#333",
-  },
+    backButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      marginBottom: 35,
+    },
 
-  title: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 21,
-    color: "#222",
-    marginBottom: 20,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#AAA",
-  },
+    backText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#333",
+    },
 
-  loader: {
-    marginTop: 35,
-  },
+    // --------------------------------------------------
+    // Page title
 
-  emptyText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-    color: "#777",
-    textAlign: "center",
-    marginTop: 35,
-  },
+    title: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 21,
+      color: isDarkMode ? colors.text : "#222",
+      marginBottom: 20,
+      paddingBottom: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: isDarkMode ? colors.border : "#AAA",
+    },
 
-  placeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: "#CCC",
-    gap: 12,
-  },
+    // --------------------------------------------------
+    // Loading state
 
-  placeImage: {
-    width: 67,
-    height: 67,
-    borderRadius: 8,
-  },
+    loader: {
+      marginTop: 35,
+    },
 
-  placeInfo: {
-    flex: 1,
-    gap: 7,
-  },
+    emptyText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: isDarkMode ? colors.text : "#777",
+      textAlign: "center",
+      marginTop: 35,
+    },
 
-  placeName: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 14,
-    color: "#222",
-  },
+    // --------------------------------------------------
+    // Saved place rows
 
-  detailsText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 11,
-    color: "#444",
-  },
+    placeRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: isDarkMode ? colors.border : "#CCC",
+      gap: 12,
+    },
 
-  heartButton: {
-    borderWidth: 1,
-    borderColor: "#D4D88E",
-    borderRadius: 7,
-    padding: 5,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 25,
-    paddingBottom: 100,
-  },
+    placeImage: {
+      width: 67,
+      height: 67,
+      borderRadius: 8,
+    },
 
-  emptyDescription: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-    color: "#777",
-    textAlign: "center",
-    marginTop: 10,
-    lineHeight: 19,
-  },
+    placeInfo: {
+      flex: 1,
+      gap: 7,
+    },
 
-  list: {
-    paddingBottom: 35,
-  },
+    placeName: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 14,
+      color: isDarkMode ? colors.text : "#222",
+    },
 
-  sourceText: {
-    fontSize: 12,
-    color: "#555",
-    textAlign: "right",
-    marginBottom: 5,
-  },
-  detailsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
+    detailsText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: isDarkMode ? colors.text : "#444",
+    },
 
-  placeContent: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-});
+    // --------------------------------------------------
+    // Favourite button
+
+    heartButton: {
+      borderWidth: 1,
+      borderColor: colors.green,
+      borderRadius: 7,
+      padding: 5,
+    },
+
+    // --------------------------------------------------
+    // Empty state
+
+    emptyContainer: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 25,
+      paddingBottom: 100,
+    },
+
+    emptyDescription: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#777",
+      textAlign: "center",
+      marginTop: 10,
+      lineHeight: 19,
+    },
+
+    // --------------------------------------------------
+    // List styling
+
+    list: {
+      paddingBottom: 35,
+    },
+
+    // Google Maps attribution
+    sourceText: {
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#555",
+      textAlign: "right",
+      marginBottom: 5,
+    },
+
+    detailsRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+    },
+
+    placeContent: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+  });

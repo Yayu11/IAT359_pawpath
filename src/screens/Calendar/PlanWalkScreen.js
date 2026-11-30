@@ -19,6 +19,8 @@ import {
   View,
 } from "react-native";
 
+import { useTheme } from "../../utils/ThemeContext";
+
 import MonthCalendar from "../../components/MonthCalendar";
 import LocationPicker from "../../components/LocationPicker";
 
@@ -32,25 +34,30 @@ import {
 } from "../../utils/calendarStorage";
 
 export default function PlanWalkScreen({ navigation, route }) {
+  // Appearance
+  const { colors, isDarkMode } = useTheme();
+  const styles = createStyles(colors, isDarkMode);
+
   const planId = route.params?.planId;
+
   // Identify which screen opened PlanWalkScreen
   const from = route.params?.from || "Calendar";
 
   const isEditing = Boolean(planId);
 
-  //Form Data State
+  // Form Data State
   const [title, setTitle] = useState("");
   const [location, setLocation] = useState("");
-  const [placeId, setPlaceId] = useState(null); // Store the selected Google Place ID
+  const [placeId, setPlaceId] = useState(null);
   const [date, setDate] = useState(formatDate(new Date()));
-  const [time, setTime] = useState(""); // time as 24-hour format for Firestore
-  const [selectedTime, setSelectedTime] = useState(new Date()); // Date object used by native DateTimePicker
+  const [time, setTime] = useState("");
+  const [selectedTime, setSelectedTime] = useState(new Date());
   const [reminder, setReminder] = useState(false);
 
-  //UI State
+  // UI State
   const [showCalendar, setShowCalendar] = useState(false);
-  const [showTimePicker, setShowTimePicker] = useState(false); // Controls whether native time picker is visible
-  const [showLocationPicker, setShowLocationPicker] = useState(false); // Location picker visibility
+  const [showTimePicker, setShowTimePicker] = useState(false);
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
   const [loading, setLoading] = useState(false);
   const [initializing, setIntializing] = useState(true);
 
@@ -62,7 +69,7 @@ export default function PlanWalkScreen({ navigation, route }) {
     return `${hours}:${minutes}`;
   }
 
-  // Convert stored HH:MM to Date object"
+  // Convert stored HH:MM to Date object
   // Used to restore the selected time when editing
   function parseTime(timeString) {
     const [hours, minutes] = timeString.split(":").map(Number);
@@ -73,7 +80,7 @@ export default function PlanWalkScreen({ navigation, route }) {
     return result;
   }
 
-  // onValueChange handles time selection
+  // Handle time selection
   function handleTimeChange(event, selectedDate) {
     if (selectedDate) {
       setSelectedTime(selectedDate);
@@ -88,14 +95,13 @@ export default function PlanWalkScreen({ navigation, route }) {
     }
   }
 
-  // onDismiss handles picker cancellation
+  // Handle picker cancellation
   function handleTimeDismiss() {
     setShowTimePicker(false);
   }
 
-  //Load the default reminder preference or an existing plan
+  // Load the default reminder preference or an existing plan
   useEffect(() => {
-    // Track whether this screen's effect is still active
     let active = true;
 
     async function loadForm() {
@@ -117,13 +123,16 @@ export default function PlanWalkScreen({ navigation, route }) {
             setPlaceId(plan.placeId ?? null);
             setDate(plan.date || formatDate(new Date()));
             setTime(plan.time || "");
+
             if (plan.time) {
               setSelectedTime(parseTime(plan.time));
             }
+
             setReminder(Boolean(plan.reminder));
           }
         } else {
           const savedPreference = await AsyncStorage.getItem("defaultReminder");
+
           if (active && savedPreference !== null) {
             setReminder(JSON.parse(savedPreference));
           }
@@ -135,6 +144,7 @@ export default function PlanWalkScreen({ navigation, route }) {
         if (active) setIntializing(false);
       }
     }
+
     loadForm();
 
     return () => {
@@ -150,7 +160,6 @@ export default function PlanWalkScreen({ navigation, route }) {
 
     setShowCalendar(false);
     setShowTimePicker(false);
-
     setShowLocationPicker(true);
   }
 
@@ -170,7 +179,7 @@ export default function PlanWalkScreen({ navigation, route }) {
   }
 
   // --------------------------------------------------
-  //Save a plan to Firestore
+  // Save a plan to Firestore
   async function handleSavePlan() {
     if (!title.trim() || !location.trim() || !date || !time) {
       Alert.alert("Missing Information", "Please fill in all fields");
@@ -201,10 +210,11 @@ export default function PlanWalkScreen({ navigation, route }) {
       time: time.trim(),
       reminder,
     };
+
     try {
       setLoading(true);
 
-      // Actually save or update the plan in Firestore
+      // Save or update the plan in Firestore
       if (isEditing) {
         await updateWalkPlan(planId, planData);
         console.log("Walk plan updated:", planId);
@@ -217,7 +227,6 @@ export default function PlanWalkScreen({ navigation, route }) {
       if (isEditing) {
         navigation.popToTop();
       } else {
-        // navigation.goBack();
         handleGoBack();
       }
     } catch (error) {
@@ -229,12 +238,13 @@ export default function PlanWalkScreen({ navigation, route }) {
     }
   }
 
-  //AsyncStorage
+  // --------------------------------------------------
+  // AsyncStorage
   // Save the reminder setting as a simple local preference
   async function handleReminderChange(value) {
     setReminder(value);
 
-    //Only new plans update the default preference
+    // Only new plans update the default preference
     if (!isEditing) {
       try {
         await AsyncStorage.setItem("defaultReminder", JSON.stringify(value));
@@ -244,7 +254,7 @@ export default function PlanWalkScreen({ navigation, route }) {
     }
   }
 
-  //UI
+  // UI
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -256,7 +266,12 @@ export default function PlanWalkScreen({ navigation, route }) {
       >
         <View style={styles.header}>
           <Pressable style={styles.backButton} onPress={handleGoBack}>
-            <Ionicons name="arrow-back" size={19} color="#333" />
+            <Ionicons
+              name="arrow-back"
+              size={19}
+              color={isDarkMode ? colors.text : "#333"}
+            />
+
             <Text style={styles.backText}>Back</Text>
           </Pressable>
 
@@ -270,7 +285,7 @@ export default function PlanWalkScreen({ navigation, route }) {
           <TextInput
             style={styles.input}
             placeholder="Plan Title"
-            placeholderTextColor="#3B3B3B"
+            placeholderTextColor={isDarkMode ? colors.placeholder : "#3B3B3B"}
             value={title}
             onChangeText={setTitle}
           />
@@ -283,7 +298,11 @@ export default function PlanWalkScreen({ navigation, route }) {
             accessibilityRole="button"
             accessibilityLabel="Choose walk location"
           >
-            <Ionicons name="location-outline" size={20} color="#333" />
+            <Ionicons
+              name="location-outline"
+              size={20}
+              color={isDarkMode ? colors.text : "#333"}
+            />
 
             <Text
               style={[
@@ -294,7 +313,11 @@ export default function PlanWalkScreen({ navigation, route }) {
               {location || "Location"}
             </Text>
 
-            <Ionicons name="chevron-forward" size={18} color="#333" />
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={isDarkMode ? colors.text : "#333"}
+            />
           </Pressable>
 
           {/* Date */}
@@ -306,17 +329,19 @@ export default function PlanWalkScreen({ navigation, route }) {
             }}
           >
             <Text style={styles.rowLabel}>Date</Text>
+
             <View style={styles.rowRight}>
               <Text style={styles.rowValue}>{formatDisplayDate(date)}</Text>
 
               <Ionicons
                 name={showCalendar ? "chevron-up" : "chevron-down"}
                 size={20}
-                color="#333"
+                color={isDarkMode ? colors.text : "#333"}
               />
             </View>
           </Pressable>
 
+          {/* Calendar */}
           {showCalendar && (
             <View style={styles.calendarContainer}>
               <MonthCalendar
@@ -348,7 +373,7 @@ export default function PlanWalkScreen({ navigation, route }) {
               <Ionicons
                 name={showTimePicker ? "chevron-up" : "chevron-down"}
                 size={20}
-                color="#333"
+                color={isDarkMode ? colors.text : "#333"}
               />
             </View>
           </Pressable>
@@ -361,9 +386,15 @@ export default function PlanWalkScreen({ navigation, route }) {
                 value={selectedTime}
                 mode="time"
                 display={Platform.OS === "ios" ? "spinner" : "default"}
-                is24Hour={false} //Request 12-hour time with AM/PM
+                {...(Platform.OS === "ios"
+                  ? {
+                      themeVariant: isDarkMode ? "dark" : "light",
+                      textColor: colors.text,
+                    }
+                  : {})}
+                is24Hour={false}
                 onValueChange={handleTimeChange}
-                onDismiss={handleTimeDismiss} //Handles picker cancellation
+                onDismiss={handleTimeDismiss}
               />
             </View>
           )}
@@ -392,13 +423,14 @@ export default function PlanWalkScreen({ navigation, route }) {
           </View>
         </View>
 
+        {/* Create and Discard buttons */}
         <View style={styles.buttonContainer}>
           <Pressable
             style={styles.createButton}
             onPress={handleSavePlan}
             disabled={loading || initializing}
           >
-            <Text style={styles.buttonText}>
+            <Text style={[styles.buttonText, { color: colors.cardText }]}>
               {loading
                 ? "SAVING ..."
                 : isEditing
@@ -407,11 +439,7 @@ export default function PlanWalkScreen({ navigation, route }) {
             </Text>
           </Pressable>
 
-          <Pressable
-            style={styles.discardButton}
-            onPress={handleGoBack}
-            // onPress={() => navigation.goBack()}
-          >
+          <Pressable style={styles.discardButton} onPress={handleGoBack}>
             <Text style={styles.buttonText}>Discard</Text>
           </Pressable>
         </View>
@@ -422,11 +450,9 @@ export default function PlanWalkScreen({ navigation, route }) {
         <LocationPicker
           visible={showLocationPicker}
           onClose={() => setShowLocationPicker(false)}
-          // Request location name and Place ID
           returnPlaceObject={true}
           onSelectLocation={(selectedPlace) => {
             setLocation(selectedPlace.name);
-
             setPlaceId(selectedPlace.placeId ?? null);
           }}
         />
@@ -435,168 +461,196 @@ export default function PlanWalkScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-  },
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: 25,
-    paddingTop: 75,
-    paddingBottom: 35,
-  },
-  header: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 25,
-  },
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    alignSelf: "flex-start",
-    marginBottom: 20,
-  },
-  title: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 22,
-    color: "#000",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  form: {
-    gap: 15,
-    marginBottom: 30,
-  },
-  input: {
-    backgroundColor: "#CFE5FD",
-    borderRadius: 6,
-    padding: 15,
-    fontFamily: "PawPath-Regular",
-    fontSize: 14,
-  },
-  //  Location selection styling
-  locationRow: {
-    backgroundColor: "#CFE5FD",
-    borderRadius: 6,
-    minHeight: 48,
-    padding: 15,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  locationText: {
-    flex: 1,
-    fontFamily: "PawPath-Regular",
-    fontSize: 14,
-    color: "#222",
-  },
-  locationPlaceholder: {
-    color: "#3B3B3B",
-  },
-  selectionRow: {
-    backgroundColor: "#CFE5FD",
-    borderRadius: 6,
-    minHeight: 48,
-    padding: 15,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  rowLabel: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 14,
-    color: "#000",
-  },
-  rowRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  rowValue: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-    color: "#000",
-  },
-  calendarContainer: {
-    backgroundColor: "rgba(207,229,263,0.6)",
-    padding: 12,
-    borderRadius: 10,
-  },
-  timeInput: {
-    minWidth: 90,
-    textAlign: "right",
-    fontFamily: "PawPath-Regular",
-    fontSize: 14,
-    color: "#000",
-  },
-  //Container for native time picker
-  timePickerContainer: {
-    backgroundColor: "rgba(207,229,263,0.6)",
-    borderRadius: 10,
-    padding: 12,
-  },
+// --------------------------------------------------
+// Dynamic styles based on Light Mode or Dark Mode
+const createStyles = (colors, isDarkMode) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
 
-  // Done button for iOS
-  timeDoneButton: {
-    alignSelf: "flex-end",
-    backgroundColor: "#D4D88E",
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: 8,
-    marginTop: 8,
-  },
+    content: {
+      flexGrow: 1,
+      paddingHorizontal: 25,
+      paddingTop: 75,
+      paddingBottom: 35,
+    },
 
-  // Done button text
-  timeDoneText: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 13,
-    color: "#333",
-  },
-  buttonContainer: {
-    marginTop: "auto",
-    gap: 12,
-  },
-  createButton: {
-    backgroundColor: "#D4D88E",
-    borderRadius: 10,
-    padding: 15,
-    alignItems: "center",
-  },
-  // Reminder box
-  reminderContainer: {
-    backgroundColor: "#CFE5FD",
-    borderRadius: 6,
-    padding: 15,
-    gap: 6,
-  },
+    header: {
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 25,
+    },
 
-  // Reminder label and toggle
-  reminderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
+    backButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      alignSelf: "flex-start",
+      marginBottom: 20,
+    },
 
-  // Reminder description
-  reminderButtonTextDes: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 11,
-    color: "#555555",
-    lineHeight: 17,
-  },
+    backText: {
+      color: colors.text,
+    },
 
-  discardButton: {
-    borderWidth: 2,
-    borderColor: "#D4D88E",
-    borderRadius: 10,
-    padding: 15,
-    alignItems: "center",
-  },
-  buttonText: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 15,
-    color: "#000",
-  },
-});
+    title: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 22,
+      color: colors.text,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    form: {
+      gap: 15,
+      marginBottom: 30,
+    },
+
+    input: {
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      color: colors.text,
+      borderRadius: 6,
+      padding: 15,
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+    },
+
+    // Location selection styling
+    locationRow: {
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      borderRadius: 6,
+      minHeight: 48,
+      padding: 15,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+
+    locationText: {
+      flex: 1,
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+      color: isDarkMode ? colors.text : "#222",
+    },
+
+    locationPlaceholder: {
+      color: isDarkMode ? colors.placeholder : "#3B3B3B",
+    },
+
+    selectionRow: {
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      borderRadius: 6,
+      minHeight: 48,
+      padding: 15,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+
+    rowLabel: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+      color: colors.text,
+    },
+
+    rowRight: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+
+    rowValue: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: colors.text,
+    },
+
+    calendarContainer: {
+      backgroundColor: isDarkMode ? "#30465B" : "rgba(207,229,255,0.6)",
+      padding: 12,
+      borderRadius: 10,
+    },
+
+    timeInput: {
+      minWidth: 90,
+      textAlign: "right",
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+      color: colors.text,
+    },
+
+    // Container for native time picker
+    timePickerContainer: {
+      backgroundColor: isDarkMode ? "#30465B" : "rgba(207,229,255,0.6)",
+      borderRadius: 10,
+      padding: 12,
+    },
+
+    // Done button for iOS
+    timeDoneButton: {
+      alignSelf: "flex-end",
+      backgroundColor: "#D4D88E",
+      paddingHorizontal: 18,
+      paddingVertical: 8,
+      borderRadius: 8,
+      marginTop: 8,
+    },
+
+    // Done button text
+    timeDoneText: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 13,
+      color: "#333",
+    },
+
+    buttonContainer: {
+      marginTop: "auto",
+      gap: 12,
+    },
+
+    createButton: {
+      backgroundColor: "#D4D88E",
+      borderRadius: 10,
+      padding: 15,
+      alignItems: "center",
+    },
+
+    // Reminder box
+    reminderContainer: {
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      borderRadius: 6,
+      padding: 15,
+      gap: 6,
+    },
+
+    // Reminder label and toggle
+    reminderRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+
+    // Reminder description
+    reminderButtonTextDes: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: isDarkMode ? colors.text : "#555555",
+      lineHeight: 17,
+    },
+
+    discardButton: {
+      borderWidth: 2,
+      borderColor: "#D4D88E",
+      borderRadius: 10,
+      padding: 15,
+      alignItems: "center",
+    },
+
+    buttonText: {
+      fontFamily: "PawPath-Medium",
+      fontSize: 15,
+      color: colors.text,
+    },
+  });

@@ -15,7 +15,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { firebase_auth } from "../../firebaseConfig";
 import { initializeProfileDB, getPet } from "../../utils/profileDB";
 
+// Appearance
+import { useTheme } from "../../utils/ThemeContext";
+
 export default function PetDetailScreen({ route, navigation }) {
+  // Appearance
+  const { colors, isDarkMode } = useTheme();
+  const styles = createStyles(colors, isDarkMode);
+
   const { petId } = route.params;
 
   const [pet, setPet] = useState(null);
@@ -44,6 +51,7 @@ export default function PetDetailScreen({ route, navigation }) {
           }
         } catch (error) {
           console.log("Pet detail error:", error);
+
           if (active) {
             Alert.alert("Error", "Unable to load pet details.");
           }
@@ -89,14 +97,16 @@ export default function PetDetailScreen({ route, navigation }) {
     return String(Math.max(0, age));
   }
 
+  // Loading state
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#D4D88E" />
+        <ActivityIndicator size="large" color={colors.green} />
       </View>
     );
   }
 
+  // Empty state
   if (!pet) {
     return (
       <View style={styles.center}>
@@ -152,6 +162,7 @@ export default function PetDetailScreen({ route, navigation }) {
           {information.map((item) => (
             <View key={item.label} style={styles.statCard}>
               <Text style={styles.statLabel}>{item.label}</Text>
+
               <Text style={styles.statValue}>{item.value}</Text>
             </View>
           ))}
@@ -163,7 +174,12 @@ export default function PetDetailScreen({ route, navigation }) {
         {/* Placeholder activity card */}
         <View style={styles.activityCard}>
           <View style={styles.activityImage}>
-            <Ionicons name="image-outline" size={34} color="#666" />
+            <Ionicons
+              name="image-outline"
+              size={34}
+              color={isDarkMode ? colors.text : "#666"}
+            />
+
             <Text style={styles.placeholderText}>Walk Photo</Text>
           </View>
 
@@ -184,154 +200,168 @@ export default function PetDetailScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-  },
+// --------------------------------------------------
+// Dynamic styles based on Light Mode or Dark Mode
+const createStyles = (colors, isDarkMode) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
 
-  content: {
-    paddingBottom: 30,
-  },
+    content: {
+      paddingBottom: 30,
+    },
 
-  center: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-    justifyContent: "center",
-    alignItems: "center",
-  },
+    // Loading and empty states
+    center: {
+      flex: 1,
+      backgroundColor: colors.background,
+      justifyContent: "center",
+      alignItems: "center",
+    },
 
-  emptyText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 15,
-  },
+    emptyText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 15,
+      color: colors.text,
+    },
 
-  // Pet cover photo
-  coverPhoto: {
-    width: "100%",
-    height: 255,
-  },
+    // --------------------------------------------------
+    // Pet cover photo
 
-  coverPlaceholder: {
-    width: "100%",
-    height: 255,
-    backgroundColor: "#D4D88E",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+    coverPhoto: {
+      width: "100%",
+      height: 255,
+    },
 
-  catIcon: {
-    width: 80,
-    height: 80,
-  },
+    coverPlaceholder: {
+      width: "100%",
+      height: 255,
+      backgroundColor: colors.green,
+      alignItems: "center",
+      justifyContent: "center",
+    },
 
-  body: {
-    paddingHorizontal: 20,
-    paddingTop: 22,
-  },
+    catIcon: {
+      width: 80,
+      height: 80,
+    },
 
-  // Pet name and birthday
-  petName: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 27,
-    color: "#000",
-    marginBottom: 2,
-  },
+    body: {
+      paddingHorizontal: 20,
+      paddingTop: 22,
+    },
 
-  birthday: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-    color: "#666",
-  },
+    // --------------------------------------------------
+    // Pet name and birthday
 
-  // Information grid
-  statsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 10,
-    marginTop: 28,
-  },
+    petName: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 27,
+      color: colors.text,
+      marginBottom: 2,
+    },
 
-  statCard: {
-    width: "31.5%",
-    height: 78,
-    backgroundColor: "#D4D88E",
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 5,
-  },
+    birthday: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#666",
+    },
 
-  statLabel: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 11,
-    color: "#000",
-    textAlign: "center",
-    marginBottom: 8,
-  },
+    // --------------------------------------------------
+    // Information grid
 
-  statValue: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-    color: "#555",
-    textAlign: "center",
-  },
+    statsGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      rowGap: 10,
+      marginTop: 28,
+    },
 
-  // Activities
-  sectionTitle: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 14,
-    color: "#444",
-    marginTop: 28,
-    marginBottom: 20,
-  },
+    statCard: {
+      width: "31.5%",
+      height: 78,
+      backgroundColor: colors.green,
+      borderRadius: 10,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 5,
+    },
 
-  activityCard: {
-    flexDirection: "row",
-    backgroundColor: "#CFE5FD",
-    borderRadius: 15,
-    overflow: "hidden",
-    height: 150,
-  },
+    // Keep dark text on green cards for readability
+    statLabel: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 11,
+      color: colors.cardText,
+      textAlign: "center",
+      marginBottom: 8,
+    },
 
-  activityImage: {
-    width: "38%",
-    backgroundColor: "#B6CDB2",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
+    statValue: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: "#555",
+      textAlign: "center",
+    },
 
-  placeholderText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-    color: "#555",
-  },
+    // --------------------------------------------------
+    // Activities
 
-  activityInfo: {
-    flex: 1,
-    justifyContent: "center",
-    paddingHorizontal: 13,
-  },
+    sectionTitle: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+      color: isDarkMode ? colors.text : "#444",
+      marginTop: 28,
+      marginBottom: 20,
+    },
 
-  activityPetName: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-    color: "#555",
-  },
+    activityCard: {
+      flexDirection: "row",
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      borderRadius: 15,
+      overflow: "hidden",
+      height: 150,
+    },
 
-  activityTitle: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 15,
-    color: "#000",
-    marginBottom: 8,
-  },
+    activityImage: {
+      width: "38%",
+      backgroundColor: isDarkMode ? "#405548" : "#B6CDB2",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+    },
 
-  activityDescription: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 11,
-    color: "#555",
-    lineHeight: 17,
-  },
-});
+    placeholderText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#555",
+    },
+
+    activityInfo: {
+      flex: 1,
+      justifyContent: "center",
+      paddingHorizontal: 13,
+    },
+
+    activityPetName: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: isDarkMode ? colors.text : "#555",
+    },
+
+    activityTitle: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 15,
+      color: colors.text,
+      marginBottom: 8,
+    },
+
+    activityDescription: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: isDarkMode ? colors.text : "#555",
+      lineHeight: 17,
+    },
+  });

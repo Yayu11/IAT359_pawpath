@@ -20,6 +20,8 @@ import {
   View,
 } from "react-native";
 
+import { useTheme } from "../../utils/ThemeContext";
+
 import MonthCalendar from "../../components/MonthCalendar";
 import LocationPicker from "../../components/LocationPicker";
 
@@ -38,6 +40,8 @@ const CAMERA_FOLDER = `${FileSystem.documentDirectory}pawpath-camera/`;
 const MEMORY_FOLDER = `${FileSystem.documentDirectory}pawpath-memories/`;
 
 export default function CreateMemoryScreen({ navigation, route }) {
+  const { colors, isDarkMode } = useTheme();
+  const styles = createStyles(colors, isDarkMode);
   //  Determine whether this is Create or Edit mod
   const memoryId = route.params?.memoryId;
   const isEditing = Boolean(memoryId);
@@ -384,7 +388,7 @@ export default function CreateMemoryScreen({ navigation, route }) {
   if (initializing) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#8F9E42" />
+        <ActivityIndicator size="large" color={colors.activeTint} />
         <Text style={styles.loadingText}>Loading memory...</Text>
       </View>
     );
@@ -404,7 +408,11 @@ export default function CreateMemoryScreen({ navigation, route }) {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={19} color="#333" />
+          <Ionicons
+            name="arrow-back"
+            size={19}
+            color={isDarkMode ? colors.text : "#333"}
+          />
           <Text style={styles.backText}>Back</Text>
         </Pressable>
 
@@ -427,7 +435,11 @@ export default function CreateMemoryScreen({ navigation, route }) {
             />
           ) : (
             <View style={styles.imagePlaceholder}>
-              <Ionicons name="image" size={43} color="#333" />
+              <Ionicons
+                name="image"
+                size={43}
+                color={isDarkMode ? colors.text : "#333"}
+              />
 
               <Text style={styles.imageText}>
                 Add your furry friend's photos
@@ -444,7 +456,7 @@ export default function CreateMemoryScreen({ navigation, route }) {
         <TextInput
           style={styles.input}
           placeholder="Add a caption..."
-          placeholderTextColor="#5E5E5E"
+          placeholderTextColor={isDarkMode ? colors.placeholder : "#5E5E5E"}
           value={caption}
           onChangeText={setCaption}
           multiline
@@ -458,7 +470,11 @@ export default function CreateMemoryScreen({ navigation, route }) {
           accessibilityRole="button"
           accessibilityLabel="Choose memory location"
         >
-          <Ionicons name="location-sharp" size={20} color="#222" />
+          <Ionicons
+            name="location-sharp"
+            size={20}
+            color={isDarkMode ? colors.text : "#222"}
+          />
 
           <Text
             style={[
@@ -469,7 +485,11 @@ export default function CreateMemoryScreen({ navigation, route }) {
             {location || "Add Location"}
           </Text>
 
-          <Ionicons name="chevron-forward" size={18} color="#333" />
+          <Ionicons
+            name="chevron-forward"
+            size={18}
+            color={isDarkMode ? colors.text : "#333"}
+          />
         </Pressable>
 
         {/* Date selection */}
@@ -492,7 +512,7 @@ export default function CreateMemoryScreen({ navigation, route }) {
             onPress={handleSaveMemory}
             disabled={loading}
           >
-            <Text style={styles.buttonText}>
+            <Text style={[styles.buttonText, { color: colors.cardText }]}>
               {loading
                 ? "SAVING..."
                 : isEditing
@@ -543,7 +563,11 @@ export default function CreateMemoryScreen({ navigation, route }) {
                 openCamera();
               }}
             >
-              <Ionicons name="camera-outline" size={22} color="#222" />
+              <Ionicons
+                name="camera-outline"
+                size={22}
+                color={isDarkMode ? colors.text : "#222"}
+              />
               <Text style={styles.optionText}>Take Photo</Text>
             </Pressable>
 
@@ -555,13 +579,21 @@ export default function CreateMemoryScreen({ navigation, route }) {
                 pickImage();
               }}
             >
-              <Ionicons name="images-outline" size={22} color="#222" />
+              <Ionicons
+                name="images-outline"
+                size={22}
+                color={isDarkMode ? colors.text : "#222"}
+              />
               <Text style={styles.optionText}>Phone Photo Library</Text>
             </Pressable>
 
             {/* PawPath Gallery */}
             <Pressable style={styles.optionRow} onPress={openAppGallery}>
-              <Ionicons name="albums-outline" size={22} color="#222" />
+              <Ionicons
+                name="albums-outline"
+                size={22}
+                color={isDarkMode ? colors.text : "#222"}
+              />
               <Text style={styles.optionText}>PawPath Gallery</Text>
             </Pressable>
 
@@ -588,7 +620,11 @@ export default function CreateMemoryScreen({ navigation, route }) {
             <Text style={styles.galleryTitle}>PawPath Gallery</Text>
 
             <Pressable onPress={() => setShowAppGallery(false)}>
-              <Ionicons name="close" size={27} color="#222" />
+              <Ionicons
+                name="close"
+                size={27}
+                color={isDarkMode ? colors.text : "#222"}
+              />
             </Pressable>
           </View>
 
@@ -597,7 +633,11 @@ export default function CreateMemoryScreen({ navigation, route }) {
             <Text style={styles.galleryMessage}>Loading photos...</Text>
           ) : galleryPhotos.length === 0 ? (
             <View style={styles.emptyGallery}>
-              <Ionicons name="images-outline" size={45} color="#777" />
+              <Ionicons
+                name="images-outline"
+                size={45}
+                color={isDarkMode ? colors.text : "#777"}
+              />
 
               <Text style={styles.galleryMessage}>
                 No photos yet. Take a photo using PawPath Camera!
@@ -678,323 +718,327 @@ export default function CreateMemoryScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-  },
-  // Loading state for Edit mode
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 12,
-  },
-  loadingText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 14,
-    color: "#555",
-  },
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: 25,
-    paddingTop: 85,
-    paddingBottom: 35,
-  },
+const createStyles = (colors, isDarkMode) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    // Loading state for Edit mode
+    loadingContainer: {
+      flex: 1,
+      backgroundColor: colors.background,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 12,
+    },
+    loadingText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+      color: isDarkMode ? colors.text : "#555",
+    },
+    content: {
+      flexGrow: 1,
+      paddingHorizontal: 25,
+      paddingTop: 85,
+      paddingBottom: 35,
+    },
 
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    alignSelf: "flex-start",
-    marginBottom: 20,
-  },
+    backButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      alignSelf: "flex-start",
+      marginBottom: 20,
+    },
 
-  backText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-    color: "#222",
-  },
+    backText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: isDarkMode ? colors.text : "#222",
+    },
 
-  title: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 23,
-    color: "#222",
-    textAlign: "center",
-    marginBottom: 20,
-  },
+    title: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 23,
+      color: isDarkMode ? colors.text : "#222",
+      textAlign: "center",
+      marginBottom: 20,
+    },
 
-  imageBox: {
-    height: 270,
-    borderWidth: 2,
-    borderColor: "#CFE5FD",
-    borderStyle: "dashed",
-    borderRadius: 10,
-    overflow: "hidden",
-    marginBottom: 25,
-  },
+    imageBox: {
+      height: 270,
+      borderWidth: 2,
+      borderColor: "#CFE5FD",
+      borderStyle: "dashed",
+      borderRadius: 10,
+      overflow: "hidden",
+      marginBottom: 25,
+    },
 
-  selectedImage: {
-    width: "100%",
-    height: "100%",
-  },
+    selectedImage: {
+      width: "100%",
+      height: "100%",
+    },
 
-  imagePlaceholder: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-  },
+    imagePlaceholder: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 12,
+    },
 
-  imageText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 13,
-    color: "#333",
-  },
+    imageText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: isDarkMode ? colors.text : "#333",
+    },
 
-  imageHint: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 11,
-    color: "#777",
-  },
+    imageHint: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 11,
+      color: isDarkMode ? colors.text : "#777",
+    },
 
-  input: {
-    backgroundColor: "#CFE5FD",
-    borderRadius: 8,
-    padding: 15,
-    minHeight: 48,
-    fontFamily: "PawPath-Regular",
-    fontSize: 14,
-    marginBottom: 15,
-    justifyContent: "center",
-    textAlignVertical: "center",
-  },
+    input: {
+      color: colors.text,
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      borderRadius: 8,
+      padding: 15,
+      minHeight: 48,
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+      marginBottom: 15,
+      justifyContent: "center",
+      textAlignVertical: "center",
+    },
 
-  locationRow: {
-    backgroundColor: "#CFE5FD",
-    borderRadius: 8,
-    paddingHorizontal: 15,
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 15,
-  },
+    locationRow: {
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      borderRadius: 8,
+      paddingHorizontal: 15,
+      minHeight: 48,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 15,
+    },
 
-  locationInput: {
-    flex: 1,
-    fontFamily: "PawPath-Regular",
-    fontSize: 14,
-    color: "#222",
-    paddingVertical: 12,
-  },
+    locationInput: {
+      flex: 1,
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+      color: isDarkMode ? colors.text : "#222",
+      paddingVertical: 12,
+    },
 
-  locationPlaceholder: {
-    color: "#5E5E5E",
-  },
+    locationPlaceholder: {
+      color: isDarkMode ? colors.text : "#5E5E5E",
+    },
 
-  dateContainer: {
-    backgroundColor: "#CFE5FD",
-    borderRadius: 10,
-    padding: 12,
-  },
+    dateContainer: {
+      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
+      borderRadius: 10,
+      padding: 12,
+    },
 
-  dateHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 20,
-  },
+    dateHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 20,
+    },
 
-  dateLabel: {
-    fontFamily: "PawPath-Medium",
-    fontSize: 14,
-  },
+    dateLabel: {
+      color: colors.text,
+      fontFamily: "PawPath-Medium",
+      fontSize: 14,
+    },
 
-  datePill: {
-    backgroundColor: "#FEFCFA",
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
+    datePill: {
+      backgroundColor: colors.background,
+      borderRadius: 20,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+    },
 
-  datePillText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 12,
-  },
+    datePillText: {
+      color: colors.text,
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+    },
 
-  buttonContainer: {
-    marginTop: 70,
-    gap: 12,
-  },
+    buttonContainer: {
+      marginTop: 70,
+      gap: 12,
+    },
 
-  saveButton: {
-    backgroundColor: "#D4D88E",
-    borderRadius: 10,
-    padding: 15,
-    alignItems: "center",
-  },
+    saveButton: {
+      backgroundColor: "#D4D88E",
+      borderRadius: 10,
+      padding: 15,
+      alignItems: "center",
+    },
 
-  discardButton: {
-    borderWidth: 2,
-    borderColor: "#D4D88E",
-    borderRadius: 10,
-    padding: 15,
-    alignItems: "center",
-  },
+    discardButton: {
+      borderWidth: 2,
+      borderColor: "#D4D88E",
+      borderRadius: 10,
+      padding: 15,
+      alignItems: "center",
+    },
 
-  buttonText: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 15,
-    color: "#222",
-  },
+    buttonText: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 15,
+      color: isDarkMode ? colors.text : "#222",
+    },
 
-  // Photo source menu styles
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "center",
-    paddingHorizontal: 25,
-  },
+    // Photo source menu styles
+    overlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.45)",
+      justifyContent: "center",
+      paddingHorizontal: 25,
+    },
 
-  dialog: {
-    backgroundColor: "#FEFCFA",
-    borderRadius: 14,
-    padding: 20,
-  },
+    dialog: {
+      backgroundColor: colors.background,
+      borderRadius: 14,
+      padding: 20,
+    },
 
-  dialogTitle: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 19,
-    marginBottom: 12,
-    color: "#222",
-  },
+    dialogTitle: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 19,
+      marginBottom: 12,
+      color: isDarkMode ? colors.text : "#222",
+    },
 
-  optionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: "#EAEAEA",
-  },
+    optionRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: isDarkMode ? colors.border : "#EAEAEA",
+    },
 
-  optionText: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 14,
-    color: "#222",
-  },
+    optionText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+      color: isDarkMode ? colors.text : "#222",
+    },
 
-  cancelOption: {
-    alignItems: "center",
-    paddingTop: 18,
-  },
+    cancelOption: {
+      alignItems: "center",
+      paddingTop: 18,
+    },
 
-  // PawPath Gallery styles
-  galleryContainer: {
-    flex: 1,
-    backgroundColor: "#FEFCFA",
-    paddingTop: 55,
-  },
+    // PawPath Gallery styles
+    galleryContainer: {
+      flex: 1,
+      backgroundColor: colors.background,
+      paddingTop: 55,
+    },
 
-  galleryHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 22,
-    paddingBottom: 18,
-  },
+    galleryHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 22,
+      paddingBottom: 18,
+    },
 
-  galleryTitle: {
-    fontFamily: "PawPath-SemiBold",
-    fontSize: 22,
-    color: "#222",
-  },
+    galleryTitle: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 22,
+      color: isDarkMode ? colors.text : "#222",
+    },
 
-  // Grid layout adapted from lecture demo
-  galleryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    padding: 10,
-    justifyContent: "flex-start",
-  },
+    // Grid layout adapted from lecture demo
+    galleryGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      padding: 10,
+      justifyContent: "flex-start",
+    },
 
-  galleryCell: {
-    width: "33.33%",
-    padding: 5,
-    aspectRatio: 3 / 4,
-  },
+    galleryCell: {
+      width: "33.33%",
+      padding: 5,
+      aspectRatio: 3 / 4,
+    },
 
-  galleryImage: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 8,
-    backgroundColor: "#ccc",
-  },
+    galleryImage: {
+      width: "100%",
+      height: "100%",
+      borderRadius: 8,
+      backgroundColor: isDarkMode ? colors.card : "#ccc",
+    },
 
-  emptyGallery: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 40,
-  },
+    emptyGallery: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 40,
+    },
 
-  galleryMessage: {
-    fontFamily: "PawPath-Regular",
-    fontSize: 14,
-    color: "#666",
-    textAlign: "center",
-    marginTop: 15,
-  },
+    galleryMessage: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+      color: isDarkMode ? colors.text : "#666",
+      textAlign: "center",
+      marginTop: 15,
+    },
 
-  // Camera styles
-  cameraContainer: {
-    flex: 1,
-    backgroundColor: "#000",
-  },
+    // Camera styles
+    cameraContainer: {
+      flex: 1,
+      backgroundColor: "#000",
+    },
 
-  closeCameraButton: {
-    position: "absolute",
-    top: 60,
-    right: 25,
-    padding: 10,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    borderRadius: 25,
-    zIndex: 10,
-  },
+    closeCameraButton: {
+      position: "absolute",
+      top: 60,
+      right: 25,
+      padding: 10,
+      backgroundColor: "rgba(0,0,0,0.5)",
+      borderRadius: 25,
+      zIndex: 10,
+    },
 
-  cameraControls: {
-    position: "absolute",
-    bottom: 45,
-    width: "100%",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 30,
-    zIndex: 10,
-  },
+    cameraControls: {
+      position: "absolute",
+      bottom: 45,
+      width: "100%",
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: 30,
+      zIndex: 10,
+    },
 
-  cameraSideControl: {
-    width: 55,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+    cameraSideControl: {
+      width: 55,
+      alignItems: "center",
+      justifyContent: "center",
+    },
 
-  snapButton: {
-    width: 75,
-    height: 75,
-    borderRadius: 40,
-    borderWidth: 4,
-    borderColor: "#FFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+    snapButton: {
+      width: 75,
+      height: 75,
+      borderRadius: 40,
+      borderWidth: 4,
+      borderColor: "#FFF",
+      alignItems: "center",
+      justifyContent: "center",
+    },
 
-  snapInnerCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: 30,
-    backgroundColor: "#FFF",
-  },
-});
+    snapInnerCircle: {
+      width: 58,
+      height: 58,
+      borderRadius: 30,
+      backgroundColor: "#FFF",
+    },
+  });
