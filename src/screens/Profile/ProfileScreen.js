@@ -13,19 +13,18 @@ import {
 
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  collection,
-  getDocs,
-  query,
-  orderBy,
-  deleteDoc,
-  doc,
-} from "firebase/firestore";
-import { db, firebase_auth } from "../../firebaseConfig";
 
 // Firebase
 import { firebase_auth, db } from "../../firebaseConfig";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import {
+  doc,
+  getDoc,
+  setDoc,
+  collection,
+  query,
+  orderBy,
+  deleteDoc,
+} from "firebase/firestore";
 import { signOut } from "firebase/auth";
 
 // Image picker and image compression
@@ -139,54 +138,6 @@ export default function ProfileScreen({ navigation }) {
       loadProfile();
       loadActivities();
     }, [loadProfile, loadActivities]),
-  );
-
-  // --------------------------------------------------
-  // Load saved memories from Firestore
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-
-      async function loadMemories() {
-        try {
-          setLoadingMemories(true);
-          setMemoriesError("");
-
-          if (!user) {
-            setMemories([]);
-            return;
-          }
-
-          // Retrieve memories saved in Calendar
-          const savedMemories = await getMemories();
-
-          // Sort memories by date, newest first
-          const sortedMemories = [...savedMemories].sort((a, b) =>
-            (b.date || "").localeCompare(a.date || ""),
-          );
-
-          if (active) {
-            setMemories(sortedMemories);
-          }
-        } catch (error) {
-          console.log("Memory loading error:", error);
-
-          if (active) {
-            setMemoriesError("Unable to load logged activities.");
-          }
-        } finally {
-          if (active) {
-            setLoadingMemories(false);
-          }
-        }
-      }
-
-      loadMemories();
-
-      return () => {
-        active = false;
-      };
-    }, [user?.uid]),
   );
 
   // --------------------------------------------------
@@ -367,18 +318,6 @@ export default function ProfileScreen({ navigation }) {
   }
 
   // --------------------------------------------------
-  // Open saved memory in CalendarStack
-  function openMemoryDetail(memory) {
-    navigation.navigate("Calendar", {
-      screen: "MemoryDetail",
-      params: {
-        date: memory.date,
-      },
-      initial: false,
-    });
-  }
-
-  // --------------------------------------------------
   // Format birthday for display
   function formatBirthday(value) {
     if (!value) return "";
@@ -386,67 +325,6 @@ export default function ProfileScreen({ navigation }) {
     const [year, month, day] = value.split("-");
 
     return `${day}-${month}-${year}`;
-  }
-
-  // --------------------------------------------------
-  // Render one logged activity
-  function renderMemory(memory) {
-    return (
-      <Pressable
-        key={memory.id}
-        style={styles.activityCard}
-        onPress={() => openMemoryDetail(memory)}
-      >
-        {/* Memory information */}
-        <View style={styles.activityInfo}>
-          {/* Saved memory date */}
-          {memory.date && (
-            <Text style={styles.activityDate}>
-              {formatDisplayDate(memory.date)}
-            </Text>
-          )}
-
-          {/* Saved memory caption */}
-          <Text style={styles.activityTitle}>
-            {memory.caption?.trim() || "Walk Memory"}
-          </Text>
-
-          {/* Saved memory location */}
-          {memory.location ? (
-            <View style={styles.activityLocationRow}>
-              <Ionicons
-                name="location-outline"
-                size={15}
-                color={isDarkMode ? colors.text : "#555"}
-              />
-
-              <Text style={styles.activityLocation}>{memory.location}</Text>
-            </View>
-          ) : null}
-        </View>
-
-        {/* Saved memory photo */}
-        {memory.imageUri ? (
-          <Image
-            source={{ uri: memory.imageUri }}
-            style={styles.activityImage}
-            resizeMode="cover"
-          />
-        ) : (
-          <View style={styles.activityImagePlaceholder}>
-            <Ionicons
-              name="image-outline"
-              size={40}
-              color={isDarkMode ? colors.text : "#555"}
-            />
-
-            <Text style={styles.activityPlaceholderText}>
-              No photo available
-            </Text>
-          </View>
-        )}
-      </Pressable>
-    );
   }
 
   // --------------------------------------------------
@@ -587,55 +465,6 @@ export default function ProfileScreen({ navigation }) {
           </View>
         ))
       )}
-      {/* -------------------------------------------- */}
-      {/* Logged activities section */}
-      <View style={styles.activitiesSection}>
-        <Text style={styles.activitiesTitle}>Logged activities</Text>
-
-        {loadingMemories ? (
-          // Loading state
-          <View style={styles.activityStatus}>
-            <ActivityIndicator size="small" color={colors.activeTint} />
-          </View>
-        ) : memoriesError ? (
-          // Error state
-          <View style={styles.activityStatus}>
-            <Text style={styles.emptyActivityText}>{memoriesError}</Text>
-          </View>
-        ) : memories.length === 0 ? (
-          // Empty activities state
-          <View style={styles.emptyActivityCard}>
-            <Ionicons
-              name="images-outline"
-              size={35}
-              color={isDarkMode ? colors.text : "#555"}
-            />
-
-            <Text style={styles.emptyActivityTitle}>
-              No logged activities yet
-            </Text>
-
-            <Text style={styles.emptyActivityText}>
-              Create a memory in your calendar to see it here.
-            </Text>
-
-            <Pressable
-              style={styles.createMemoryButton}
-              onPress={() =>
-                navigation.navigate("Calendar", {
-                  screen: "CreateMemory",
-                  initial: false,
-                })
-              }
-            >
-              <Text style={styles.createMemoryText}>Create Memory</Text>
-            </Pressable>
-          </View>
-        ) : (
-          // Display all saved memories
-          memories.map((memory) => renderMemory(memory))
-        )}
-      </View>
 
       {/* -------------------------------------------- */}
       {/* Settings buttons at the bottom */}
