@@ -112,3 +112,14 @@ export async function updatePet(petId, userId, pet) {
     userId,
   );
 }
+
+// Delete an existing pet profile
+export async function deletePet(petId, userId) {
+  const db = await getDatabase();
+
+  return db.runAsync(
+    "DELETE FROM pets WHERE id = ? AND user_id = ?",
+    petId,
+    userId,
+  );
+}

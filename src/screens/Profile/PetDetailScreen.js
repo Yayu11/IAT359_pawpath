@@ -6,11 +6,10 @@ import {
   ScrollView,
   StyleSheet,
   ActivityIndicator,
-  Pressable,
   Alert,
 } from "react-native";
+
 import { useFocusEffect } from "@react-navigation/native";
-import { Ionicons } from "@expo/vector-icons";
 
 import { firebase_auth } from "../../firebaseConfig";
 import { initializeProfileDB, getPet } from "../../utils/profileDB";
@@ -167,34 +166,6 @@ export default function PetDetailScreen({ route, navigation }) {
             </View>
           ))}
         </View>
-
-        {/* Activities */}
-        <Text style={styles.sectionTitle}>Activities</Text>
-
-        {/* Placeholder activity card */}
-        <View style={styles.activityCard}>
-          <View style={styles.activityImage}>
-            <Ionicons
-              name="image-outline"
-              size={34}
-              color={isDarkMode ? colors.text : "#666"}
-            />
-
-            <Text style={styles.placeholderText}>Walk Photo</Text>
-          </View>
-
-          <View style={styles.activityInfo}>
-            <Text style={styles.activityPetName}>{pet.name}'s</Text>
-
-            <Text style={styles.activityTitle}>Saturday Walk</Text>
-
-            <Text style={styles.activityDescription}>
-              Distance: 2.5km Time: 37mins
-            </Text>
-
-            <Text style={styles.activityDescription}>Bathroom Breaks: 2</Text>
-          </View>
-        </View>
       </View>
     </ScrollView>
   );
@@ -202,6 +173,7 @@ export default function PetDetailScreen({ route, navigation }) {
 
 // --------------------------------------------------
 // Dynamic styles based on Light Mode or Dark Mode
+
 const createStyles = (colors, isDarkMode) =>
   StyleSheet.create({
     container: {
@@ -213,7 +185,9 @@ const createStyles = (colors, isDarkMode) =>
       paddingBottom: 30,
     },
 
+    // --------------------------------------------------
     // Loading and empty states
+
     center: {
       flex: 1,
       backgroundColor: colors.background,
@@ -304,64 +278,5 @@ const createStyles = (colors, isDarkMode) =>
       fontSize: 12,
       color: "#555",
       textAlign: "center",
-    },
-
-    // --------------------------------------------------
-    // Activities
-
-    sectionTitle: {
-      fontFamily: "PawPath-Regular",
-      fontSize: 14,
-      color: isDarkMode ? colors.text : "#444",
-      marginTop: 28,
-      marginBottom: 20,
-    },
-
-    activityCard: {
-      flexDirection: "row",
-      backgroundColor: isDarkMode ? "#30465B" : "#CFE5FD",
-      borderRadius: 15,
-      overflow: "hidden",
-      height: 150,
-    },
-
-    activityImage: {
-      width: "38%",
-      backgroundColor: isDarkMode ? "#405548" : "#B6CDB2",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 6,
-    },
-
-    placeholderText: {
-      fontFamily: "PawPath-Regular",
-      fontSize: 12,
-      color: isDarkMode ? colors.text : "#555",
-    },
-
-    activityInfo: {
-      flex: 1,
-      justifyContent: "center",
-      paddingHorizontal: 13,
-    },
-
-    activityPetName: {
-      fontFamily: "PawPath-Regular",
-      fontSize: 12,
-      color: isDarkMode ? colors.text : "#555",
-    },
-
-    activityTitle: {
-      fontFamily: "PawPath-SemiBold",
-      fontSize: 15,
-      color: colors.text,
-      marginBottom: 8,
-    },
-
-    activityDescription: {
-      fontFamily: "PawPath-Regular",
-      fontSize: 11,
-      color: isDarkMode ? colors.text : "#555",
-      lineHeight: 17,
     },
   });

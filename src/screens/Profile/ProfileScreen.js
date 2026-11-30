@@ -38,8 +38,7 @@ import { signOut, updateProfile } from "firebase/auth";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 
-// SQLite for pet profiles
-import { initializeProfileDB, getPets } from "../../utils/profileDB";
+import { initializeProfileDB, getPets, deletePet } from "../../utils/profileDB";
 
 // Appearance
 import { useTheme } from "../../utils/ThemeContext";
@@ -390,6 +389,46 @@ export default function ProfileScreen({ navigation }) {
   }
 
   // --------------------------------------------------
+  // Delete pet profile with confirmation
+
+  function handleDeletePet(pet) {
+    if (!user) return;
+
+    Alert.alert(
+      "Delete Pet Profile",
+      `Are you sure you want to delete ${pet.name}'s profile? This action cannot be undone.`,
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Delete",
+          style: "destructive",
+
+          onPress: async () => {
+            try {
+              // Delete pet from SQLite
+              await deletePet(pet.id, user.uid);
+
+              // Remove pet from the displayed list
+              setPets((previousPets) =>
+                previousPets.filter((item) => item.id !== pet.id),
+              );
+
+              Alert.alert("Deleted", "Pet profile deleted successfully.");
+            } catch (error) {
+              console.log("Delete pet error:", error);
+
+              Alert.alert("Error", "Unable to delete pet profile.");
+            }
+          },
+        },
+      ],
+    );
+  }
+
+  // --------------------------------------------------
   // Navigate to Add Pet screen
 
   function openAddPet() {
@@ -520,39 +559,51 @@ export default function ProfileScreen({ navigation }) {
       ) : (
         // Display saved pet profiles from SQLite
         pets.map((pet) => (
-          <Pressable
-            key={pet.id}
-            style={styles.petCard}
-            onPress={() => openPetDetail(pet.id)}
-          >
-            {/* Pet profile photo */}
-            {pet.photo_uri ? (
-              <Image
-                source={{ uri: pet.photo_uri }}
-                style={styles.petPhoto}
-                resizeMode="cover"
-              />
-            ) : (
-              <View style={styles.petPhotoPlaceholder}>
+          <View key={pet.id} style={styles.petCard}>
+            {/* Open pet details */}
+            <Pressable
+              style={styles.petCardContent}
+              onPress={() => openPetDetail(pet.id)}
+            >
+              {/* Pet profile photo */}
+              {pet.photo_uri ? (
                 <Image
-                  source={require("../../../assets/img/dog_icon.png")}
-                  style={styles.dogIcon}
-                  resizeMode="contain"
+                  source={{ uri: pet.photo_uri }}
+                  style={styles.petPhoto}
+                  resizeMode="cover"
                 />
-              </View>
-            )}
-
-            {/* Pet information */}
-            <View style={styles.petInfo}>
-              <Text style={styles.petName}>{pet.name}</Text>
-
-              {pet.birthday && (
-                <Text style={styles.petBirthday}>
-                  Birthday: {formatBirthday(pet.birthday)}
-                </Text>
+              ) : (
+                <View style={styles.petPhotoPlaceholder}>
+                  <Image
+                    source={require("../../../assets/img/dog_icon.png")}
+                    style={styles.dogIcon}
+                    resizeMode="contain"
+                  />
+                </View>
               )}
-            </View>
-          </Pressable>
+
+              {/* Pet information */}
+              <View style={styles.petInfo}>
+                <Text style={styles.petName}>{pet.name}</Text>
+
+                {pet.birthday && (
+                  <Text style={styles.petBirthday}>
+                    Birthday: {formatBirthday(pet.birthday)}
+                  </Text>
+                )}
+              </View>
+            </Pressable>
+
+            {/* Delete pet button */}
+            <Pressable
+              style={styles.deletePetButton}
+              onPress={() => handleDeletePet(pet)}
+              accessibilityLabel={`Delete ${pet.name}'s profile`}
+              hitSlop={8}
+            >
+              <Ionicons name="trash-outline" size={20} color="#333333" />
+            </Pressable>
+          </View>
         ))
       )}
 
@@ -898,10 +949,10 @@ const createStyles = (colors, isDarkMode) =>
     petCard: {
       backgroundColor: colors.green,
       borderRadius: 20,
-      flexDirection: "row",
       overflow: "hidden",
       minHeight: 130,
       marginBottom: 14,
+      position: "relative",
     },
 
     petPhoto: {
@@ -920,6 +971,7 @@ const createStyles = (colors, isDarkMode) =>
     petInfo: {
       flex: 1,
       padding: 15,
+      paddingRight: 40,
       justifyContent: "flex-start",
       gap: 7,
     },
@@ -934,6 +986,22 @@ const createStyles = (colors, isDarkMode) =>
       fontFamily: "PawPath-Regular",
       fontSize: 12,
       color: "#555",
+    },
+
+    petCardContent: {
+      flexDirection: "row",
+      minHeight: 130,
+    },
+
+    deletePetButton: {
+      position: "absolute",
+      top: 12,
+      right: 12,
+      width: 28,
+      height: 28,
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: 1,
     },
 
     // --------------------------------------------------
