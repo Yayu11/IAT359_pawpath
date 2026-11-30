@@ -42,7 +42,8 @@ const MEMORY_FOLDER = `${FileSystem.documentDirectory}pawpath-memories/`;
 export default function CreateMemoryScreen({ navigation, route }) {
   const { colors, isDarkMode } = useTheme();
   const styles = createStyles(colors, isDarkMode);
-  //  Determine whether this is Create or Edit mode
+
+  //  Determine whether this is Create or Edit mod
   const memoryId = route.params?.memoryId;
   const isEditing = Boolean(memoryId);
 
@@ -63,6 +64,7 @@ export default function CreateMemoryScreen({ navigation, route }) {
   const [showAppGallery, setShowAppGallery] = useState(false);
   const [galleryPhotos, setGalleryPhotos] = useState([]);
   const [galleryLoading, setGalleryLoading] = useState(false);
+  const [deletingUri, setDeletingUri] = useState(null);
 
   // Camera states
   const [facing, setFacing] = useState("back");
@@ -177,6 +179,55 @@ export default function CreateMemoryScreen({ navigation, route }) {
   function selectAppPhoto(uri) {
     setImageUri(uri);
     setShowAppGallery(false);
+  }
+
+  // --------------------------------------------------
+  // Delete a photo from PawPath Gallery
+  function deleteAppPhoto(uri) {
+    if (deletingUri) return;
+
+    // Only allow deletion from PawPath's camera folder
+    if (!uri.startsWith(CAMERA_FOLDER)) return;
+
+    Alert.alert(
+      "Delete Photo?",
+      "This photo will be permanently removed from PawPath Gallery. Saved memories will not be affected.",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              setDeletingUri(uri);
+
+              // Delete the actual photo from local storage
+              await FileSystem.deleteAsync(uri, {
+                idempotent: true,
+              });
+
+              // Remove the deleted photo from gallery state
+              setGalleryPhotos((previousPhotos) =>
+                previousPhotos.filter((photo) => photo !== uri),
+              );
+
+              // Clear the selected photo if it was deleted
+              setImageUri((currentUri) =>
+                currentUri === uri ? null : currentUri,
+              );
+            } catch (error) {
+              console.log("Delete photo error:", error);
+              Alert.alert("Error", "Unable to delete the photo.");
+            } finally {
+              setDeletingUri(null);
+            }
+          },
+        },
+      ],
+    );
   }
 
   // --------------------------------------------------
@@ -647,13 +698,32 @@ export default function CreateMemoryScreen({ navigation, route }) {
             <ScrollView contentContainerStyle={styles.galleryGrid}>
               {/* .map() approach from lecture demo */}
               {galleryPhotos.map((uri) => (
-                <Pressable
-                  key={uri}
-                  style={styles.galleryCell}
-                  onPress={() => selectAppPhoto(uri)}
-                >
-                  <Image source={{ uri }} style={styles.galleryImage} />
-                </Pressable>
+                <View key={uri} style={styles.galleryCell}>
+                  {/* Select photo */}
+                  <Pressable
+                    style={styles.galleryPhotoButton}
+                    onPress={() => selectAppPhoto(uri)}
+                    disabled={deletingUri !== null}
+                    accessibilityLabel="Select photo"
+                  >
+                    <Image source={{ uri }} style={styles.galleryImage} />
+                  </Pressable>
+
+                  {/* Delete photo */}
+                  <Pressable
+                    style={styles.deletePhotoButton}
+                    onPress={() => deleteAppPhoto(uri)}
+                    disabled={deletingUri !== null}
+                    accessibilityRole="button"
+                    accessibilityLabel="Delete photo"
+                  >
+                    {deletingUri === uri ? (
+                      <ActivityIndicator size="small" color="#FFF" />
+                    ) : (
+                      <Ionicons name="trash-outline" size={18} color="#FFF" />
+                    )}
+                  </Pressable>
+                </View>
               ))}
             </ScrollView>
           )}
@@ -968,6 +1038,11 @@ const createStyles = (colors, isDarkMode) =>
       width: "33.33%",
       padding: 5,
       aspectRatio: 3 / 4,
+      position: "relative",
+    },
+
+    galleryPhotoButton: {
+      flex: 1,
     },
 
     galleryImage: {
@@ -975,6 +1050,19 @@ const createStyles = (colors, isDarkMode) =>
       height: "100%",
       borderRadius: 8,
       backgroundColor: isDarkMode ? colors.card : "#ccc",
+    },
+
+    deletePhotoButton: {
+      position: "absolute",
+      top: 12,
+      right: 12,
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: "rgba(0,0,0,0.65)",
+      justifyContent: "center",
+      alignItems: "center",
+      zIndex: 10,
     },
 
     emptyGallery: {
@@ -1004,7 +1092,7 @@ const createStyles = (colors, isDarkMode) =>
       right: 25,
       padding: 10,
       backgroundColor: "rgba(0,0,0,0.5)",
-      borderRadius: 50,
+      borderRadius: 25,
       zIndex: 10,
     },
 
