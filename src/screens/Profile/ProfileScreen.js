@@ -683,7 +683,7 @@ const createStyles = (colors, isDarkMode) =>
     // Logged activities card
     logSectionHeader: {
       marginTop: 15,
-      marginBottom: 7,
+      marginBottom: 15,
     },
     activityCard: {
       backgroundColor: "#CFE5FD",
