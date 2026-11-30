@@ -427,6 +427,7 @@ export default function ProfileScreen({ navigation }) {
           </Pressable>
         ))
       )}
+
       {/* Logged Activities Info */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Logged Activities</Text>
@@ -445,7 +446,7 @@ export default function ProfileScreen({ navigation }) {
         </Text>
 
         <Pressable
-          style={styles.createMemoryButton}
+          style={styles.logActivityButton}
           onPress={() =>
             navigation.navigate("Home", {
               screen: "LogWalk",
@@ -453,7 +454,7 @@ export default function ProfileScreen({ navigation }) {
             })
           }
         >
-          <Text style={styles.createMemoryText}>Log Activity</Text>
+          <Text style={styles.logActivityText}>Log Activity</Text>
         </Pressable>
       </View>
       {loggedActivities.length === 0 ? (
@@ -828,7 +829,7 @@ const createStyles = (colors, isDarkMode) =>
       lineHeight: 18,
     },
 
-    createMemoryButton: {
+    logActivityButton: {
       backgroundColor: colors.green,
       paddingHorizontal: 18,
       paddingVertical: 9,
@@ -836,7 +837,7 @@ const createStyles = (colors, isDarkMode) =>
       marginTop: 5,
     },
 
-    createMemoryText: {
+    logActivityText: {
       fontFamily: "PawPath-Regular",
       fontSize: 11,
       color: colors.cardText,

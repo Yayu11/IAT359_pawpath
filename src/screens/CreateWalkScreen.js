@@ -48,7 +48,11 @@ export default function CreateWalkScreen({ navigation }) {
         {/* Plan Walk */}
         <Pressable
           style={styles.walkButton}
-          onPress={() => navigation.navigate("Calendar")}
+          onPress={() =>
+            navigation.navigate("Calendar", {
+              screen: "CreateMemory",
+            })
+          }
         >
           <Text style={styles.buttonText}>Plan Walk</Text>
 
