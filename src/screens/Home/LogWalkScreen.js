@@ -7,9 +7,11 @@ import {
   View,
   Pressable,
   ScrollView,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import * as ImagePicker from "expo-image-picker";
 
 import { useTheme } from "../../utils/ThemeContext";
 import { firebase_auth, db } from "../../firebaseConfig";
@@ -18,12 +20,26 @@ export default function LogWalkScreen({ navigation, route }) {
   const { colors, isDarkMode } = useTheme();
   const styles = createStyles(colors, isDarkMode);
 
+  // Input field states
   const [title, setTitle] = useState("");
   const [distance, setDistance] = useState(route.params?.distance ?? "");
   const [time, setTime] = useState(route.params?.time ?? "");
   const [breaks, setBreaks] = useState("");
   const [behaviour, setBehaviour] = useState("");
   const [imageUri, setImageUri] = useState(null);
+
+  // Photo menu and gallery states
+  const [showPhotoMenu, setShowPhotoMenu] = useState(false);
+  const [showAppGallery, setShowAppGallery] = useState(false);
+  const [galleryPhotos, setGalleryPhotos] = useState([]);
+  const [galleryLoading, setGalleryLoading] = useState(false);
+
+  //  Determine whether this is Create or Edit mode
+  const memoryId = route.params?.memoryId;
+  const isEditing = Boolean(memoryId);
+
+  // Camera States
+  const [showCamera, setShowCamera] = useState(false);
 
   const user = firebase_auth.currentUser;
 
@@ -40,6 +56,7 @@ export default function LogWalkScreen({ navigation, route }) {
         breaks: breaks,
         behaviour: behaviour,
         createdAt: serverTimestamp(),
+        imageUri: imageUri || null,
       });
 
       // Clear previous activity info
@@ -48,6 +65,7 @@ export default function LogWalkScreen({ navigation, route }) {
       setTime("");
       setBreaks("");
       setBehaviour("");
+      setImageUri(null);
 
       Alert.alert("Success", "Your walk has been saved");
       navigation.navigate("Profile");
@@ -98,7 +116,6 @@ export default function LogWalkScreen({ navigation, route }) {
             value={title}
             onChangeText={setTitle}
           />
-
           {/* Distance Input */}
           <Text style={styles.inputLabel}>Distance</Text>
           <TextInput
@@ -107,7 +124,6 @@ export default function LogWalkScreen({ navigation, route }) {
             value={distance}
             onChangeText={setDistance}
           />
-
           {/* Time Input */}
           <Text style={styles.inputLabel}>Time</Text>
           <TextInput
@@ -116,7 +132,6 @@ export default function LogWalkScreen({ navigation, route }) {
             value={time}
             onChangeText={setTime}
           />
-
           {/* Bathroom Break Description */}
           <Text style={styles.inputLabel}>Bathroom Breaks</Text>
           <TextInput
@@ -125,7 +140,6 @@ export default function LogWalkScreen({ navigation, route }) {
             value={breaks}
             onChangeText={setBreaks}
           />
-
           {/* Behaviour Description */}
           <Text style={styles.inputLabel}>Behaviour</Text>
           <TextInput
@@ -134,11 +148,9 @@ export default function LogWalkScreen({ navigation, route }) {
             value={behaviour}
             onChangeText={setBehaviour}
           />
-
           {/* Add photo */}
           <Text style={styles.inputLabel}>Create a Stamp</Text>
-
-          <Pressable style={styles.imageBox}>
+          <Pressable style={styles.imageBox} onPress={pickImage}>
             {imageUri ? (
               <Image
                 source={{ uri: imageUri }}
@@ -157,9 +169,7 @@ export default function LogWalkScreen({ navigation, route }) {
                   Add your furry friend's photos
                 </Text>
 
-                <Text style={styles.imageHint}>
-                  Tap to open Camera or Gallery
-                </Text>
+                <Text style={styles.imageHint}>Tap to open Gallery</Text>
               </View>
             )}
           </Pressable>
@@ -283,5 +293,103 @@ const createStyles = (colors, isDarkMode) =>
       fontFamily: "PawPath-Regular",
       fontSize: 11,
       color: isDarkMode ? colors.text : "#777",
+    },
+
+    // Photo source menu styles
+    overlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.45)",
+      justifyContent: "center",
+      paddingHorizontal: 25,
+    },
+
+    dialog: {
+      backgroundColor: colors.background,
+      borderRadius: 14,
+      padding: 20,
+    },
+
+    dialogTitle: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 19,
+      marginBottom: 12,
+      color: isDarkMode ? colors.text : "#222",
+    },
+
+    optionRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: isDarkMode ? colors.border : "#EAEAEA",
+    },
+
+    optionText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+      color: isDarkMode ? colors.text : "#222",
+    },
+
+    cancelOption: {
+      alignItems: "center",
+      paddingTop: 18,
+    },
+
+    // PawPath Gallery styles
+    galleryContainer: {
+      flex: 1,
+      backgroundColor: colors.background,
+      paddingTop: 55,
+    },
+
+    galleryHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 22,
+      paddingBottom: 18,
+    },
+
+    galleryTitle: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 22,
+      color: isDarkMode ? colors.text : "#222",
+    },
+
+    // Grid layout adapted from lecture demo
+    galleryGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      padding: 10,
+      justifyContent: "flex-start",
+    },
+
+    galleryCell: {
+      width: "33.33%",
+      padding: 5,
+      aspectRatio: 3 / 4,
+    },
+
+    galleryImage: {
+      width: "100%",
+      height: "100%",
+      borderRadius: 8,
+      backgroundColor: isDarkMode ? colors.card : "#ccc",
+    },
+
+    emptyGallery: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 40,
+    },
+
+    galleryMessage: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 14,
+      color: isDarkMode ? colors.text : "#666",
+      textAlign: "center",
+      marginTop: 15,
     },
   });

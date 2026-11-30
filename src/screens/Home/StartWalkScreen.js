@@ -1,6 +1,9 @@
 import { Accelerometer, Gyroscope } from "expo-sensors";
 import * as Location from "expo-location";
+import * as FileSystem from "expo-file-system/legacy";
 import { useEffect, useRef, useState } from "react";
+import { Asset } from "expo-media-library";
+import * as MediaLibrary from "expo-media-library";
 
 import {
   TouchableOpacity,
@@ -8,6 +11,7 @@ import {
   Text,
   View,
   Pressable,
+  Alert,
 } from "react-native";
 
 // Map Components
@@ -16,6 +20,9 @@ import MapView, { Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
+
+// Folder used only for photos taken with PawPath's camera
+const CAMERA_FOLDER = `${FileSystem.documentDirectory}pawpath-camera/`;
 
 // Appearance
 import { useTheme } from "../../utils/ThemeContext";
@@ -240,26 +247,64 @@ export default function StartWalkScreen({ navigation }) {
 
   // Function to take picture
   async function takePicture() {
-    if (cameraRef.current && isCameraReady) {
-      try {
-        const photo = await cameraRef.current.takePictureAsync({
-          base64: true,
-          quality: 0.5,
-        });
+    if (!cameraRef.current || !isCameraReady) {
+      return;
+    }
+    try {
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 0.8,
+        mute: true,
+      });
 
-        const base64Image = `data:image/jpg;base64,${photo.base64}`;
+      if (photo?.uri) return;
 
-        addPhoto(base64Image);
+      //Create camera folder if needed
+      await FileSystem.makeDirectoryAsync(CAMERA_FOLDER, {
+        intermediates: true,
+      });
 
-        // Show the success message, then hide it after 1 second
-        setShowSuccessText(true);
+      //Create a unique photo filename
+      const fileName = `${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 8)}.jpg`;
 
-        setTimeout(() => {
-          setShowSuccessText(false);
-        }, 1000);
-      } catch (error) {
-        console.log("Capture error: ", error);
+      const savedCameraUri = `${CAMERA_FOLDER}${fileName}`;
+
+      // Save photo into shared PawPath Gallery folder
+      await FileSystem.copyAsync({
+        from: photo.uri,
+        to: savedCameraUri,
+      });
+      console.log("Photo copied to PawPath:", savedCameraUri);
+
+      // Add photo to gallery screen
+      setGalleryPhotos((previousPhotos) => [savedCameraUri, ...previousPhotos]);
+
+      const permissionResult = await MediaLibrary.requestPermissionsAsync(
+        true,
+        ["photo"],
+      );
+      console.log("Photo library permission:", permissionResult);
+
+      if (!permissionResult.granted) {
+        Alert.alert("Permission Required");
+        return;
       }
+
+      const asset = await Asset.create(savedCameraUri);
+      console.log("Photo saved to phone gallery:", asset);
+
+      setGalleryPhotos((previousPhotos) => [savedCameraUri, ...previousPhotos]);
+
+      addPhoto(savedCameraUri);
+
+      setShowSuccessText(true);
+
+      setTimeout(() => {
+        setShowSuccessText(false);
+      }, 1000);
+    } catch (error) {
+      console.log("Capture error: ", error);
     }
   }
 
@@ -281,27 +326,35 @@ export default function StartWalkScreen({ navigation }) {
             </View>
           )}
 
-          <View style={styles.cameraOverlay}>
-            <View style={styles.sideControl}>
-              <TouchableOpacity style={styles.camButton} onPress={toggleCamera}>
-                <Text style={styles.camButtonText}>Flip</Text>
-              </TouchableOpacity>
-            </View>
+          {/* Camera Controls */}
+          {/* Close Camera */}
+          <View style={styles.closeCameraButton}>
+            <TouchableOpacity
+              style={styles.camButton}
+              onPress={() => setShowCamera(false)}
+            >
+              <Ionicons name="close" size={28} color="#FFF" />
+            </TouchableOpacity>
+          </View>
 
+          {/* Flip Camera */}
+          <View style={styles.cameraOverlay}>
+            {/* Capture Button */}
             <TouchableOpacity
               style={[styles.snapButton, !isCameraReady && { opacity: 0.5 }]}
               onPress={takePicture}
               disabled={!isCameraReady}
             >
-              <Text style={styles.camButtonText}>Snap</Text>
+              <View style={styles.snapInnerCircle} />
             </TouchableOpacity>
 
             <View style={styles.sideControl}>
-              <TouchableOpacity
-                style={styles.camButton}
-                onPress={() => navigation.goBack()}
-              >
-                <Text style={styles.camButtonText}>Close</Text>
+              <TouchableOpacity style={styles.camButton} onPress={toggleCamera}>
+                <Ionicons
+                  name="camera-reverse-outline"
+                  size={30}
+                  color="#FFF"
+                />
               </TouchableOpacity>
             </View>
           </View>
@@ -535,26 +588,26 @@ const createStyles = (colors, isDarkMode) =>
 
     // --------------------------------------------------
     // CAMERA STYLING
-    // Keep the same appearance in both modes
     cameraOverlay: {
       position: "absolute",
       bottom: 0,
       flexDirection: "row",
-      justifyContent: "space-between",
+      justifyContent: "center",
       alignItems: "center",
       width: "100%",
-      paddingHorizontal: 20,
       paddingBottom: 40,
       zIndex: 10,
     },
 
     sideControl: {
-      width: 80,
+      position: "absolute",
+      width: 60,
+      right: 30,
+      bottom: 50,
       alignItems: "center",
     },
 
     camButton: {
-      backgroundColor: "rgba(0,0,0,0.5)",
       paddingVertical: 10,
       paddingHorizontal: 15,
       borderRadius: 10,
@@ -567,14 +620,28 @@ const createStyles = (colors, isDarkMode) =>
     },
 
     snapButton: {
-      backgroundColor: "rgba(0,0,0,0.5)",
-      width: 70,
-      height: 70,
-      borderRadius: 35,
-      justifyContent: "center",
-      alignItems: "center",
+      width: 75,
+      height: 75,
+      borderRadius: 40,
       borderWidth: 4,
-      borderColor: "white",
+      borderColor: "#FFF",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    snapInnerCircle: {
+      width: 58,
+      height: 58,
+      borderRadius: 30,
+      backgroundColor: "#FFF",
+    },
+
+    closeCameraButton: {
+      position: "absolute",
+      top: 60,
+      right: 25,
+      padding: 10,
+      backgroundColor: "rgba(0,0,0,0.5)",
+      borderRadius: 50,
     },
 
     // Photo saved success message

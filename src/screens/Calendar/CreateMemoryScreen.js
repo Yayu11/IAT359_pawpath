@@ -42,7 +42,7 @@ const MEMORY_FOLDER = `${FileSystem.documentDirectory}pawpath-memories/`;
 export default function CreateMemoryScreen({ navigation, route }) {
   const { colors, isDarkMode } = useTheme();
   const styles = createStyles(colors, isDarkMode);
-  //  Determine whether this is Create or Edit mod
+  //  Determine whether this is Create or Edit mode
   const memoryId = route.params?.memoryId;
   const isEditing = Boolean(memoryId);
 
@@ -1004,7 +1004,7 @@ const createStyles = (colors, isDarkMode) =>
       right: 25,
       padding: 10,
       backgroundColor: "rgba(0,0,0,0.5)",
-      borderRadius: 25,
+      borderRadius: 50,
       zIndex: 10,
     },
 

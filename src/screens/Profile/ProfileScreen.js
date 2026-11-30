@@ -433,7 +433,7 @@ export default function ProfileScreen({ navigation }) {
       )}
 
       {/* Logged Activities Info */}
-      <View style={styles.sectionHeader}>
+      <View style={styles.logSectionHeader}>
         <Text style={styles.sectionTitle}>Logged Activities</Text>
       </View>
 
@@ -468,30 +468,44 @@ export default function ProfileScreen({ navigation }) {
       ) : (
         loggedActivities.map((activity) => (
           <View key={activity.id} style={styles.activityCard}>
-            <Text style={styles.activityTitle}>{activity.title || "Walk"}</Text>
+            <View style={styles.activityInfo}>
+              <View style={styles.deleteIcon}>
+                <Text style={styles.activityTitle}>
+                  {activity.title || "Walk"}
+                </Text>
+                <Pressable
+                  style={styles.deleteButton}
+                  onPress={() => deleteActivity(activity.id)}
+                >
+                  <Ionicons name="trash-outline" size={20} color="#0f0e0f" />
+                </Pressable>
+              </View>
 
-            <View style={styles.detailLayout}>
+              <View style={styles.detailLayout}>
+                <Text style={styles.activityDetail}>
+                  Distance: {activity.distance}
+                </Text>
+
+                <Text style={styles.activityDetail}>Time: {activity.time}</Text>
+              </View>
               <Text style={styles.activityDetail}>
-                Distance: {activity.distance}
+                Bathroom Breaks: {activity.breaks || "Not specified"}
               </Text>
 
-              <Text style={styles.activityDetail}>Time: {activity.time}</Text>
+              {activity.createdAt && (
+                <Text style={styles.activityDate}>
+                  {activity.createdAt.toDate().toLocaleDateString()}
+                </Text>
+              )}
             </View>
-            <Text style={styles.activityDetail}>
-              Bathroom Breaks: {activity.breaks || "Not specified"}
-            </Text>
-
-            {activity.createdAt && (
-              <Text style={styles.activityDate}>
-                {activity.createdAt.toDate().toLocaleDateString()}
-              </Text>
+            {/* Display photo */}
+            {activity.imageUri && (
+              <Image
+                source={{ uri: activity.imageUri }}
+                style={styles.activityImage}
+                resizeMode="cover"
+              />
             )}
-            <Pressable
-              style={styles.deleteButton}
-              onPress={() => deleteActivity(activity.id)}
-            >
-              <Text style={styles.deleteButtonText}>Delete Activity</Text>
-            </Pressable>
           </View>
         ))
       )}
@@ -667,6 +681,10 @@ const createStyles = (colors, isDarkMode) =>
     },
 
     // Logged activities card
+    logSectionHeader: {
+      marginTop: 15,
+      marginBottom: 7,
+    },
     activityCard: {
       backgroundColor: "#CFE5FD",
       padding: 16,
@@ -680,25 +698,30 @@ const createStyles = (colors, isDarkMode) =>
     activityDetail: {
       fontFamily: "PawPath-Regular",
       fontSize: 12,
+      lineHeight: 15,
       color: "#666",
-      marginBottom: 2,
     },
     activityDate: {
       fontSize: 14,
       color: "#999",
-      marginTop: 8,
     },
     detailLayout: {
       flexDirection: "row",
       gap: 20,
       alignItems: "center",
-      marginTop: 5,
     },
     emptyText: {
       color: "#888",
       textAlign: "center",
       marginVertical: 20,
     },
+    deleteIcon: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginTop: 15,
+    },
+    deleteButton: {},
 
     petPhoto: {
       width: 130,
@@ -735,16 +758,10 @@ const createStyles = (colors, isDarkMode) =>
     // --------------------------------------------------
     // Logged activities section
 
-    activitiesSection: {
-      marginTop: 28,
-      marginBottom: 20,
-    },
-
     activitiesTitle: {
       fontFamily: "PawPath-Regular",
       fontSize: 15,
       color: isDarkMode ? colors.text : colors.secondaryText,
-      marginBottom: 18,
     },
 
     // Individual logged activity card
@@ -753,15 +770,13 @@ const createStyles = (colors, isDarkMode) =>
       borderRadius: 20,
       overflow: "hidden",
       marginBottom: 18,
-      paddingHorizontal: 15,
-      paddingVertical: 18,
       gap: 5,
     },
 
     // Information above the memory photo
     activityInfo: {
-      paddingHorizontal: 15,
-      paddingVertical: 18,
+      paddingHorizontal: 18,
+      marginBottom: 10,
       gap: 5,
     },
 
@@ -769,13 +784,6 @@ const createStyles = (colors, isDarkMode) =>
       fontFamily: "PawPath-Regular",
       fontSize: 12,
       color: isDarkMode ? colors.text : "#555",
-    },
-
-    activityTitle: {
-      fontFamily: "PawPath-SemiBold",
-      fontSize: 16,
-      color: colors.text,
-      marginBottom: 4,
     },
 
     activityLocationRow: {
@@ -791,12 +799,12 @@ const createStyles = (colors, isDarkMode) =>
       color: isDarkMode ? colors.text : "#555",
     },
 
-    // Memory photo
     activityImage: {
-      width: "100%",
-      height: 210,
+      width: "auto",
+      height: 200,
     },
 
+    // Memory photo
     activityImagePlaceholder: {
       width: "100%",
       height: 180,
