@@ -431,7 +431,6 @@ export default function ProfileScreen({ navigation }) {
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Logged Activities</Text>
       </View>
-      // Empty activities state
       <View style={styles.emptyActivityCard}>
         <Ionicons
           name="images-outline"
@@ -454,7 +453,7 @@ export default function ProfileScreen({ navigation }) {
             })
           }
         >
-          <Text style={styles.createMemoryText}>Create Memory</Text>
+          <Text style={styles.createMemoryText}>Log Activity</Text>
         </Pressable>
       </View>
       {loggedActivities.length === 0 ? (
