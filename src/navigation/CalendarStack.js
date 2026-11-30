@@ -27,7 +27,9 @@ export default function CalendarStack() {
         component={PlanWalkScreen}
         options={({ route }) => ({
           animation:
-            route.params?.from === "Home" ? "none" : "slide_from_right",
+            route.params?.from === "Home" || route.params?.from === "CreateWalk"
+              ? "none"
+              : "slide_from_right",
         })}
       />
       <Stack.Screen

@@ -172,9 +172,16 @@ export default function PlanWalkScreen({ navigation, route }) {
 
       // Switch back to the Home tab
       navigation.getParent()?.navigate("Home");
+    } else if (from === "CreateWalk") {
+      // Return to CreateWalkScreen (Add tab)
+      navigation.getParent()?.navigate("Add");
     } else {
-      // Return to CalendarHome
-      navigation.popToTop();
+      // Return to CalendarHome safely
+      if (navigation.getState().index > 0) {
+        navigation.popToTop();
+      } else {
+        navigation.navigate("CalendarHome");
+      }
     }
   }
 
@@ -225,8 +232,14 @@ export default function PlanWalkScreen({ navigation, route }) {
 
       // Navigate only AFTER Firestore succeeds
       if (isEditing) {
-        navigation.popToTop();
+        // Safely return to CalendarHome after editing
+        if (navigation.getState().index > 0) {
+          navigation.popToTop();
+        } else {
+          navigation.navigate("CalendarHome");
+        }
       } else {
+        // Return to the originating screen after creating a plan
         handleGoBack();
       }
     } catch (error) {

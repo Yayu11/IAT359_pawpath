@@ -50,7 +50,11 @@ export default function CreateWalkScreen({ navigation }) {
           style={styles.walkButton}
           onPress={() =>
             navigation.navigate("Calendar", {
-              screen: "CreateMemory",
+              screen: "PlanWalk",
+              initial: false,
+              params: {
+                from: "CreateWalk", //Identifies CreateWalkScreen as the originating screen
+              },
             })
           }
         >

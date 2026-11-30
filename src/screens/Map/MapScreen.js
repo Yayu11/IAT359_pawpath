@@ -377,7 +377,7 @@ export default function MapScreen({ navigation }) {
       searchingRef.current = true;
       setSearchingLocation(true);
 
-      // [NEW] Check location permission
+      // Check location permission
       const { status } = await Location.requestForegroundPermissionsAsync();
 
       if (status !== "granted") {
