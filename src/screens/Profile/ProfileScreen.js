@@ -361,7 +361,6 @@ export default function ProfileScreen({ navigation }) {
         {/* Username retrieved from Firestore */}
         <Text style={styles.username}>{username}</Text>
       </View>
-
       {/* Pet section */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Your furry friends</Text>
@@ -379,7 +378,6 @@ export default function ProfileScreen({ navigation }) {
           </View>
         )}
       </View>
-
       {/* Empty pet state */}
       {pets.length === 0 ? (
         <Pressable style={styles.emptyPetCard} onPress={openAddPet}>
@@ -429,10 +427,35 @@ export default function ProfileScreen({ navigation }) {
           </Pressable>
         ))
       )}
-
       {/* Logged Activities Info */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Logged Activities</Text>
+      </View>
+      // Empty activities state
+      <View style={styles.emptyActivityCard}>
+        <Ionicons
+          name="images-outline"
+          size={35}
+          color={isDarkMode ? colors.text : "#555"}
+        />
+
+        <Text style={styles.emptyActivityTitle}>No logged activities yet</Text>
+
+        <Text style={styles.emptyActivityText}>
+          Begin a walk and log an activity to see it here.
+        </Text>
+
+        <Pressable
+          style={styles.createMemoryButton}
+          onPress={() =>
+            navigation.navigate("Home", {
+              screen: "LogWalk",
+              initial: false,
+            })
+          }
+        >
+          <Text style={styles.createMemoryText}>Create Memory</Text>
+        </Pressable>
       </View>
       {loggedActivities.length === 0 ? (
         <Text style={styles.emptyText}>No walks logged yet.</Text>
@@ -465,7 +488,6 @@ export default function ProfileScreen({ navigation }) {
           </View>
         ))
       )}
-
       {/* -------------------------------------------- */}
       {/* Settings buttons at the bottom */}
       <View style={styles.settingsContainer}>
