@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Geocoder from "react-native-geocoding";
-import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
+import MapView, { Marker } from "react-native-maps";
 
 import { httpsCallable } from "firebase/functions";
 import { firebase_functions } from "../../firebaseConfig";
@@ -47,7 +47,7 @@ export default function MapScreen({ navigation }) {
   const [locationGranted, setLocationGranted] = useState(false);
   const [searchCenter, setSearchCenter] = useState(null);
   const [searchingLocation, setSearchingLocation] = useState(false);
-
+  const [loadingLocation, setLoadingLocation] = useState(true); //Track initial GPS loading
   const mapRef = useRef(null);
 
   // Firestore favourites
@@ -262,18 +262,24 @@ export default function MapScreen({ navigation }) {
 
     async function getCurrentLocation() {
       try {
+        setLoadingLocation(true);
+
         const { status } = await Location.requestForegroundPermissionsAsync();
 
         if (!active) return;
 
         if (status !== "granted") {
+          setLocationGranted(false);
           console.log("Location permission denied");
           return;
         }
 
         setLocationGranted(true);
 
-        const location = await Location.getCurrentPositionAsync({});
+        // Retrieve user's current GPS location
+        const location = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
 
         if (!active) return;
 
@@ -282,6 +288,9 @@ export default function MapScreen({ navigation }) {
         const { latitude, longitude } = location.coords;
 
         console.log(`Current location: lat: ${latitude}, lng: ${longitude}`);
+
+        // Allow MapView to render using GPS coordinates
+        setLoadingLocation(false);
 
         // Do not interrupt a manual search
         if (
@@ -292,12 +301,15 @@ export default function MapScreen({ navigation }) {
           return;
         }
 
-        focusMap(latitude, longitude);
-
-        // Automatically retrieve nearby parks
+        // Automatically retrieve nearby parks and trails
         await fetchNearbyPlaces(latitude, longitude);
       } catch (error) {
         console.warn("Location Error:", error);
+      } finally {
+        // Stop loading even if GPS fails
+        if (active) {
+          setLoadingLocation(false);
+        }
       }
     }
 
@@ -306,12 +318,12 @@ export default function MapScreen({ navigation }) {
     return () => {
       active = false;
     };
-  }, [fetchNearbyPlaces, focusMap]);
+  }, [fetchNearbyPlaces]);
 
   // --------------------------------------------------
   // Search for a location using Google Geocoding
   async function performSearch() {
-    if (loadingRef.current || searchingRef.current) {
+    if (loadingLocation || loadingRef.current || searchingRef.current) {
       return;
     }
 
@@ -357,32 +369,68 @@ export default function MapScreen({ navigation }) {
   // --------------------------------------------------
   // Move map to current GPS location
   async function goToCurrentLocation() {
-    if (loadingRef.current || searchingRef.current) {
+    if (loadingLocation || loadingRef.current || searchingRef.current) {
       return;
     }
 
-    if (!currentLocation) {
+    try {
+      searchingRef.current = true;
+      setSearchingLocation(true);
+
+      // [NEW] Check location permission
+      const { status } = await Location.requestForegroundPermissionsAsync();
+
+      if (status !== "granted") {
+        setLocationGranted(false);
+
+        Alert.alert(
+          "Location Permission Required",
+          "Please enable location permission to use your current location.",
+        );
+
+        return;
+      }
+
+      setLocationGranted(true);
+
+      // Retrieve latest GPS coordinates
+      const location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+      // Update stored current location
+      setCurrentLocation(location);
+
+      const { latitude, longitude } = location.coords;
+
+      // Clear previous search input
+      setSearchLocation("");
+
+      // Clear previously selected place
+      setSelectedPlaceId(null);
+
+      // Move map to current location
+      focusMap(latitude, longitude);
+
+      // Retrieve nearby parks and trails
+      await fetchNearbyPlaces(latitude, longitude);
+    } catch (error) {
+      console.warn("Current location error:", error);
+
       Alert.alert(
         "Location Unavailable",
-        "Current location is not available yet.",
+        "Unable to retrieve your current location. Please try again.",
       );
-
-      return;
+    } finally {
+      searchingRef.current = false;
+      setSearchingLocation(false);
     }
-
-    const { latitude, longitude } = currentLocation.coords;
-
-    setSearchLocation("");
-
-    focusMap(latitude, longitude);
-
-    await fetchNearbyPlaces(latitude, longitude);
   }
 
   // --------------------------------------------------
   // Manually refresh nearby parks
   async function refreshPlaces() {
-    if (loadingRef.current || searchingRef.current) {
+    if (loadingLocation || loadingRef.current || searchingRef.current) {
       return;
     }
 
@@ -482,7 +530,7 @@ export default function MapScreen({ navigation }) {
 
   const suggestedPlaces = filteredPlaces.slice(0, 4);
 
-  const isBusy = loadingPlaces || searchingLocation;
+  const isBusy = loadingLocation || loadingPlaces || searchingLocation;
 
   // --------------------------------------------------
   // Screen interface
@@ -565,82 +613,88 @@ export default function MapScreen({ navigation }) {
               </Text>
             </Pressable>
           ))}
-
-          {/* Difficulty requires trail metadata */}
-          {/* <View style={[styles.filterButton, styles.disabledFilter]}>
-            <Text style={styles.filterText}>Difficulty⌄</Text>
-          </View> */}
         </View>
       </View>
 
       {/* Interactive map with real park markers */}
-      <MapView
-        style={styles.map}
-        ref={mapRef}
-        // provider={PROVIDER_GOOGLE}
-        initialRegion={{
-          latitude: 49.19418,
-          longitude: -123.17505,
-          latitudeDelta: 0.0922,
-          longitudeDelta: 0.0421,
-        }}
-        showsUserLocation={locationGranted}
-        showsMyLocationButton={false}
-        mapType="satellite"
-        userInterfaceStyle={isDarkMode ? "dark" : "light"}
-      >
-        {/* Custom park and trail markers */}
-        {filteredPlaces.map((place) => {
-          const isSelected = selectedPlaceId === place.id;
+      {loadingLocation ? (
+        // Display loading indicator while retrieving GPS
+        <View style={styles.mapLoadingContainer}>
+          <ActivityIndicator size="large" color={colors.activeTint} />
 
-          const isTrail = place.type === "Trail";
+          <Text style={styles.mapLoadingText}>
+            Finding your current location...
+          </Text>
+        </View>
+      ) : (
+        <MapView
+          style={styles.map}
+          ref={mapRef}
+          // Initialize map using current GPS coordinates
+          initialRegion={{
+            latitude: currentLocation?.coords.latitude ?? 49.19418,
+            longitude: currentLocation?.coords.longitude ?? -123.17505,
+            latitudeDelta: 0.025,
+            longitudeDelta: 0.025,
+          }}
+          showsUserLocation={locationGranted}
+          showsMyLocationButton={false}
+          mapType="satellite"
+          userInterfaceStyle={isDarkMode ? "dark" : "light"}
+        >
+          {/* Custom park and trail markers */}
+          {filteredPlaces.map((place) => {
+            const isSelected = selectedPlaceId === place.id;
 
-          return (
-            <Marker
-              key={place.id}
-              identifier={place.id}
-              coordinate={{
-                latitude: place.latitude,
-                longitude: place.longitude,
-              }}
-              title={place.name}
-              description={
-                Number.isFinite(place.distanceKm)
-                  ? `${place.distanceKm.toFixed(1)} km from search area`
-                  : place.type
-              }
-              onPress={() => setSelectedPlaceId(place.id)}
-              anchor={{ x: 0.5, y: 0.5 }}
-              tracksViewChanges={true}
-              zIndex={isSelected ? 10 : 1}
-            >
-              {/* Custom marker appearance */}
-              <View
-                style={[
-                  styles.customMarker,
-                  {
-                    backgroundColor: isSelected
-                      ? "#F46C6C"
-                      : isTrail
-                        ? "#D88B45"
-                        : "#8F9E42",
-                  },
-                ]}
+            const isTrail = place.type === "Trail";
+
+            return (
+              <Marker
+                key={place.id}
+                identifier={place.id}
+                coordinate={{
+                  latitude: place.latitude,
+                  longitude: place.longitude,
+                }}
+                title={place.name}
+                description={
+                  Number.isFinite(place.distanceKm)
+                    ? `${place.distanceKm.toFixed(1)} km from search area`
+                    : place.type
+                }
+                onPress={() => setSelectedPlaceId(place.id)}
+                anchor={{ x: 0.5, y: 0.5 }}
+                tracksViewChanges={true}
+                zIndex={isSelected ? 10 : 1}
               >
-                {isTrail ? (
-                  <Ionicons name="footsteps" size={23} color="#FFFFFF" />
-                ) : (
-                  <MaterialCommunityIcons
-                    name="pine-tree"
-                    size={25}
-                    color="#FFFFFF"
-                  />
-                )}
-              </View>
-            </Marker>
-          );
-        })}
-      </MapView>
+                {/* Custom marker appearance */}
+                <View
+                  style={[
+                    styles.customMarker,
+                    {
+                      backgroundColor: isSelected
+                        ? "#F46C6C"
+                        : isTrail
+                          ? "#D88B45"
+                          : "#8F9E42",
+                    },
+                  ]}
+                >
+                  {isTrail ? (
+                    <Ionicons name="footsteps" size={23} color="#FFFFFF" />
+                  ) : (
+                    <MaterialCommunityIcons
+                      name="pine-tree"
+                      size={25}
+                      color="#FFFFFF"
+                    />
+                  )}
+                </View>
+              </Marker>
+            );
+          })}
+        </MapView>
+      )}
 
       {/* Current GPS location button */}
       <Pressable
@@ -969,6 +1023,22 @@ const createStyles = (colors, isDarkMode) =>
 
     disabledButton: {
       opacity: 0.6,
+    },
+
+    mapLoadingContainer: {
+      flex: 1,
+      width: "100%",
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: colors.background,
+      gap: 12,
+    },
+
+    mapLoadingText: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 13,
+      color: colors.secondaryText,
+      textAlign: "center",
     },
 
     // --------------------------------------------------
