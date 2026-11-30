@@ -19,6 +19,7 @@ import { firebase_auth, db } from "../../firebaseConfig";
 import {
   doc,
   getDoc,
+  getDocs,
   setDoc,
   collection,
   query,
@@ -43,6 +44,8 @@ import { useTheme } from "../../utils/ThemeContext";
 export default function ProfileScreen({ navigation }) {
   const [profilePhoto, setProfilePhoto] = useState(null);
   const [pets, setPets] = useState([]);
+
+  // Logged activities
   const [loggedActivities, setLogActivities] = useState([]);
 
   // Saved memories
@@ -97,6 +100,7 @@ export default function ProfileScreen({ navigation }) {
 
   // Get saved logged activities
   const loadActivities = useCallback(async () => {
+    const user = firebase_auth.currentUser;
     if (!user) return;
 
     try {
@@ -407,8 +411,8 @@ export default function ProfileScreen({ navigation }) {
             ) : (
               <View style={styles.petPhotoPlaceholder}>
                 <Image
-                  source={require("../../../assets/img/cat.png")}
-                  style={styles.catIcon}
+                  source={require("../../../assets/img/dog_icon.png")}
+                  style={styles.dogIcon}
                   resizeMode="contain"
                 />
               </View>
@@ -432,44 +436,47 @@ export default function ProfileScreen({ navigation }) {
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Logged Activities</Text>
       </View>
-      <View style={styles.emptyActivityCard}>
-        <Ionicons
-          name="images-outline"
-          size={35}
-          color={isDarkMode ? colors.text : "#555"}
-        />
 
-        <Text style={styles.emptyActivityTitle}>No logged activities yet</Text>
-
-        <Text style={styles.emptyActivityText}>
-          Begin a walk and log an activity to see it here.
-        </Text>
-
-        <Pressable
-          style={styles.logActivityButton}
-          onPress={() =>
-            navigation.navigate("Home", {
-              screen: "LogWalk",
-              initial: false,
-            })
-          }
-        >
-          <Text style={styles.logActivityText}>Log Activity</Text>
-        </Pressable>
-      </View>
       {loggedActivities.length === 0 ? (
-        <Text style={styles.emptyText}>No walks logged yet.</Text>
+        <View style={styles.emptyActivityCard}>
+          <Ionicons
+            name="images-outline"
+            size={35}
+            color={isDarkMode ? colors.text : "#555"}
+          />
+
+          <Text style={styles.emptyActivityTitle}>
+            No logged activities yet
+          </Text>
+
+          <Text style={styles.emptyActivityText}>
+            Begin a walk and log an activity to see it here.
+          </Text>
+
+          <Pressable
+            style={styles.logActivityButton}
+            onPress={() =>
+              navigation.navigate("Home", {
+                screen: "LogWalk",
+                initial: false,
+              })
+            }
+          >
+            <Text style={styles.logActivityText}>Log Activity</Text>
+          </Pressable>
+        </View>
       ) : (
         loggedActivities.map((activity) => (
           <View key={activity.id} style={styles.activityCard}>
             <Text style={styles.activityTitle}>{activity.title || "Walk"}</Text>
 
-            <Text style={styles.activityDetail}>
-              Distance: {activity.distance}
-            </Text>
+            <View style={styles.detailLayout}>
+              <Text style={styles.activityDetail}>
+                Distance: {activity.distance}
+              </Text>
 
-            <Text style={styles.activityDetail}>Time: {activity.time}</Text>
-
+              <Text style={styles.activityDetail}>Time: {activity.time}</Text>
+            </View>
             <Text style={styles.activityDetail}>
               Bathroom Breaks: {activity.breaks || "Not specified"}
             </Text>
@@ -488,6 +495,7 @@ export default function ProfileScreen({ navigation }) {
           </View>
         ))
       )}
+
       {/* -------------------------------------------- */}
       {/* Settings buttons at the bottom */}
       <View style={styles.settingsContainer}>
@@ -629,7 +637,7 @@ const createStyles = (colors, isDarkMode) =>
       gap: 9,
     },
 
-    catIcon: {
+    dogIcon: {
       width: 48,
       height: 48,
     },
@@ -658,7 +666,7 @@ const createStyles = (colors, isDarkMode) =>
       color: "#555",
     },
 
-    // Saved logged activites
+    // Logged activities card
     activityCard: {
       backgroundColor: "#CFE5FD",
       padding: 16,
@@ -679,6 +687,12 @@ const createStyles = (colors, isDarkMode) =>
       fontSize: 14,
       color: "#999",
       marginTop: 8,
+    },
+    detailLayout: {
+      flexDirection: "row",
+      gap: 20,
+      alignItems: "center",
+      marginTop: 5,
     },
     emptyText: {
       color: "#888",
@@ -739,6 +753,9 @@ const createStyles = (colors, isDarkMode) =>
       borderRadius: 20,
       overflow: "hidden",
       marginBottom: 18,
+      paddingHorizontal: 15,
+      paddingVertical: 18,
+      gap: 5,
     },
 
     // Information above the memory photo

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Alert,
   StyleSheet,
   Text,
   TextInput,
@@ -8,6 +9,7 @@ import {
   ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 
 import { useTheme } from "../../utils/ThemeContext";
 import { firebase_auth, db } from "../../firebaseConfig";
@@ -163,10 +165,7 @@ export default function LogWalkScreen({ navigation, route }) {
           </Pressable>
 
           <View style={styles.buttonContainer}>
-            <Pressable
-              style={styles.saveActivityButton}
-              onPress={() => navigation.navigate("Profile")}
-            >
+            <Pressable style={styles.saveActivityButton} onPress={saveActivity}>
               <Text style={styles.buttonText}> Save Activity</Text>
             </Pressable>
             <Pressable
