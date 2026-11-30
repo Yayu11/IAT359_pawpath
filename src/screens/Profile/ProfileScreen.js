@@ -16,7 +16,16 @@ import { Ionicons } from "@expo/vector-icons";
 
 // Firebase
 import { firebase_auth, db } from "../../firebaseConfig";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import {
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  collection,
+  query,
+  orderBy,
+  deleteDoc,
+} from "firebase/firestore";
 import { signOut } from "firebase/auth";
 
 // Image picker and image compression
@@ -35,6 +44,9 @@ import { useTheme } from "../../utils/ThemeContext";
 export default function ProfileScreen({ navigation }) {
   const [profilePhoto, setProfilePhoto] = useState(null);
   const [pets, setPets] = useState([]);
+
+  // Logged activities
+  const [loggedActivities, setLogActivities] = useState([]);
 
   // Saved memories
   const [memories, setMemories] = useState([]);
@@ -86,60 +98,50 @@ export default function ProfileScreen({ navigation }) {
     }
   }, [user?.uid]);
 
+  // Get saved logged activities
+  const loadActivities = useCallback(async () => {
+    const user = firebase_auth.currentUser;
+    if (!user) return;
+
+    try {
+      const activitiesRef = collection(db, "users", user.uid, "activities");
+      const q = query(activitiesRef, orderBy("createdAt", "desc"));
+      const snapshot = await getDocs(q);
+      const savedActivities = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+      setLogActivities(savedActivities);
+    } catch (error) {
+      console.log("Activity load error:", error);
+    }
+  }, [user?.uid]);
+
+  const deleteActivity = async (activityId) => {
+    try {
+      const activityRef = doc(db, "users", user.uid, "activities", activityId);
+
+      await deleteDoc(activityRef);
+
+      // Remove the deleted activity from the screen
+      setLogActivities((prevActivities) =>
+        prevActivities.filter((activity) => activity.id !== activityId),
+      );
+
+      Alert.alert("Deleted", "Activity deleted successfully.");
+    } catch (error) {
+      console.log("Delete activity error:", error);
+      Alert.alert("Error", "Unable to delete activity.");
+    }
+  };
+
   // --------------------------------------------------
   // Reload profile when returning to this screen
   useFocusEffect(
     useCallback(() => {
       loadProfile();
-    }, [loadProfile]),
-  );
-
-  // --------------------------------------------------
-  // Load saved memories from Firestore
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-
-      async function loadMemories() {
-        try {
-          setLoadingMemories(true);
-          setMemoriesError("");
-
-          if (!user) {
-            setMemories([]);
-            return;
-          }
-
-          // Retrieve memories saved in Calendar
-          const savedMemories = await getMemories();
-
-          // Sort memories by date, newest first
-          const sortedMemories = [...savedMemories].sort((a, b) =>
-            (b.date || "").localeCompare(a.date || ""),
-          );
-
-          if (active) {
-            setMemories(sortedMemories);
-          }
-        } catch (error) {
-          console.log("Memory loading error:", error);
-
-          if (active) {
-            setMemoriesError("Unable to load logged activities.");
-          }
-        } finally {
-          if (active) {
-            setLoadingMemories(false);
-          }
-        }
-      }
-
-      loadMemories();
-
-      return () => {
-        active = false;
-      };
-    }, [user?.uid]),
+      loadActivities();
+    }, [loadProfile, loadActivities]),
   );
 
   // --------------------------------------------------
@@ -320,18 +322,6 @@ export default function ProfileScreen({ navigation }) {
   }
 
   // --------------------------------------------------
-  // Open saved memory in CalendarStack
-  function openMemoryDetail(memory) {
-    navigation.navigate("Calendar", {
-      screen: "MemoryDetail",
-      params: {
-        date: memory.date,
-      },
-      initial: false,
-    });
-  }
-
-  // --------------------------------------------------
   // Format birthday for display
   function formatBirthday(value) {
     if (!value) return "";
@@ -339,67 +329,6 @@ export default function ProfileScreen({ navigation }) {
     const [year, month, day] = value.split("-");
 
     return `${day}-${month}-${year}`;
-  }
-
-  // --------------------------------------------------
-  // Render one logged activity
-  function renderMemory(memory) {
-    return (
-      <Pressable
-        key={memory.id}
-        style={styles.activityCard}
-        onPress={() => openMemoryDetail(memory)}
-      >
-        {/* Memory information */}
-        <View style={styles.activityInfo}>
-          {/* Saved memory date */}
-          {memory.date && (
-            <Text style={styles.activityDate}>
-              {formatDisplayDate(memory.date)}
-            </Text>
-          )}
-
-          {/* Saved memory caption */}
-          <Text style={styles.activityTitle}>
-            {memory.caption?.trim() || "Walk Memory"}
-          </Text>
-
-          {/* Saved memory location */}
-          {memory.location ? (
-            <View style={styles.activityLocationRow}>
-              <Ionicons
-                name="location-outline"
-                size={15}
-                color={isDarkMode ? colors.text : "#555"}
-              />
-
-              <Text style={styles.activityLocation}>{memory.location}</Text>
-            </View>
-          ) : null}
-        </View>
-
-        {/* Saved memory photo */}
-        {memory.imageUri ? (
-          <Image
-            source={{ uri: memory.imageUri }}
-            style={styles.activityImage}
-            resizeMode="cover"
-          />
-        ) : (
-          <View style={styles.activityImagePlaceholder}>
-            <Ionicons
-              name="image-outline"
-              size={40}
-              color={isDarkMode ? colors.text : "#555"}
-            />
-
-            <Text style={styles.activityPlaceholderText}>
-              No photo available
-            </Text>
-          </View>
-        )}
-      </Pressable>
-    );
   }
 
   // --------------------------------------------------
@@ -436,7 +365,6 @@ export default function ProfileScreen({ navigation }) {
         {/* Username retrieved from Firestore */}
         <Text style={styles.username}>{username}</Text>
       </View>
-
       {/* Pet section */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Your furry friends</Text>
@@ -454,7 +382,6 @@ export default function ProfileScreen({ navigation }) {
           </View>
         )}
       </View>
-
       {/* Empty pet state */}
       {pets.length === 0 ? (
         <Pressable style={styles.emptyPetCard} onPress={openAddPet}>
@@ -484,8 +411,8 @@ export default function ProfileScreen({ navigation }) {
             ) : (
               <View style={styles.petPhotoPlaceholder}>
                 <Image
-                  source={require("../../../assets/img/cat.png")}
-                  style={styles.catIcon}
+                  source={require("../../../assets/img/dog_icon.png")}
+                  style={styles.dogIcon}
                   resizeMode="contain"
                 />
               </View>
@@ -505,55 +432,83 @@ export default function ProfileScreen({ navigation }) {
         ))
       )}
 
-      {/* -------------------------------------------- */}
-      {/* Logged activities section */}
-      <View style={styles.activitiesSection}>
-        <Text style={styles.activitiesTitle}>Logged activities</Text>
-
-        {loadingMemories ? (
-          // Loading state
-          <View style={styles.activityStatus}>
-            <ActivityIndicator size="small" color={colors.activeTint} />
-          </View>
-        ) : memoriesError ? (
-          // Error state
-          <View style={styles.activityStatus}>
-            <Text style={styles.emptyActivityText}>{memoriesError}</Text>
-          </View>
-        ) : memories.length === 0 ? (
-          // Empty activities state
-          <View style={styles.emptyActivityCard}>
-            <Ionicons
-              name="images-outline"
-              size={35}
-              color={isDarkMode ? colors.text : "#555"}
-            />
-
-            <Text style={styles.emptyActivityTitle}>
-              No logged activities yet
-            </Text>
-
-            <Text style={styles.emptyActivityText}>
-              Create a memory in your calendar to see it here.
-            </Text>
-
-            <Pressable
-              style={styles.createMemoryButton}
-              onPress={() =>
-                navigation.navigate("Calendar", {
-                  screen: "CreateMemory",
-                  initial: false,
-                })
-              }
-            >
-              <Text style={styles.createMemoryText}>Create Memory</Text>
-            </Pressable>
-          </View>
-        ) : (
-          // Display all saved memories
-          memories.map((memory) => renderMemory(memory))
-        )}
+      {/* Logged Activities Info */}
+      <View style={styles.logSectionHeader}>
+        <Text style={styles.sectionTitle}>Logged Activities</Text>
       </View>
+
+      {loggedActivities.length === 0 ? (
+        <View style={styles.emptyActivityCard}>
+          <Ionicons
+            name="images-outline"
+            size={35}
+            color={isDarkMode ? colors.text : "#555"}
+          />
+
+          <Text style={styles.emptyActivityTitle}>
+            No logged activities yet
+          </Text>
+
+          <Text style={styles.emptyActivityText}>
+            Begin a walk and log an activity to see it here.
+          </Text>
+
+          <Pressable
+            style={styles.logActivityButton}
+            onPress={() =>
+              navigation.navigate("Home", {
+                screen: "LogWalk",
+                initial: false,
+              })
+            }
+          >
+            <Text style={styles.logActivityText}>Log Activity</Text>
+          </Pressable>
+        </View>
+      ) : (
+        loggedActivities.map((activity) => (
+          <View key={activity.id} style={styles.activityCard}>
+            <View style={styles.activityInfo}>
+              <View style={styles.deleteIcon}>
+                <Text style={styles.activityTitle}>
+                  {activity.title || "Walk"}
+                </Text>
+                <Pressable
+                  style={styles.deleteButton}
+                  onPress={() => deleteActivity(activity.id)}
+                >
+                  <Ionicons name="trash-outline" size={20} color="#0f0e0f" />
+                </Pressable>
+              </View>
+
+              <View style={styles.detailLayout}>
+                <Text style={styles.activityDetail}>
+                  Distance: {activity.distance}
+                </Text>
+
+                <Text style={styles.activityDetail}>Time: {activity.time}</Text>
+              </View>
+              <Text style={styles.activityDetail}>
+                Bathroom Breaks: {activity.breaks || "Not specified"}
+              </Text>
+
+              {activity.createdAt && (
+                <Text style={styles.activityDate}>
+                  {activity.createdAt.toDate().toLocaleDateString()}
+                </Text>
+              )}
+            </View>
+            {/* Display photo */}
+            {activity.imageUri && (
+              <Image
+                source={{ uri: activity.imageUri }}
+                style={styles.activityImage}
+                resizeMode="cover"
+              />
+            )}
+          </View>
+        ))
+      )}
 
       {/* -------------------------------------------- */}
       {/* Settings buttons at the bottom */}
@@ -696,7 +651,7 @@ const createStyles = (colors, isDarkMode) =>
       gap: 9,
     },
 
-    catIcon: {
+    dogIcon: {
       width: 48,
       height: 48,
     },
@@ -718,6 +673,55 @@ const createStyles = (colors, isDarkMode) =>
       minHeight: 130,
       marginBottom: 14,
     },
+
+    petBirthday: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      color: "#555",
+    },
+
+    // Logged activities card
+    logSectionHeader: {
+      marginTop: 15,
+      marginBottom: 15,
+    },
+    activityCard: {
+      backgroundColor: "#CFE5FD",
+      padding: 16,
+      borderRadius: 20,
+      marginBottom: 12,
+    },
+    activityTitle: {
+      fontFamily: "PawPath-SemiBold",
+      fontSize: 16,
+    },
+    activityDetail: {
+      fontFamily: "PawPath-Regular",
+      fontSize: 12,
+      lineHeight: 15,
+      color: "#666",
+    },
+    activityDate: {
+      fontSize: 14,
+      color: "#999",
+    },
+    detailLayout: {
+      flexDirection: "row",
+      gap: 20,
+      alignItems: "center",
+    },
+    emptyText: {
+      color: "#888",
+      textAlign: "center",
+      marginVertical: 20,
+    },
+    deleteIcon: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginTop: 15,
+    },
+    deleteButton: {},
 
     petPhoto: {
       width: 130,
@@ -754,16 +758,10 @@ const createStyles = (colors, isDarkMode) =>
     // --------------------------------------------------
     // Logged activities section
 
-    activitiesSection: {
-      marginTop: 28,
-      marginBottom: 20,
-    },
-
     activitiesTitle: {
       fontFamily: "PawPath-Regular",
       fontSize: 15,
       color: isDarkMode ? colors.text : colors.secondaryText,
-      marginBottom: 18,
     },
 
     // Individual logged activity card
@@ -772,12 +770,13 @@ const createStyles = (colors, isDarkMode) =>
       borderRadius: 20,
       overflow: "hidden",
       marginBottom: 18,
+      gap: 5,
     },
 
     // Information above the memory photo
     activityInfo: {
-      paddingHorizontal: 15,
-      paddingVertical: 18,
+      paddingHorizontal: 18,
+      marginBottom: 10,
       gap: 5,
     },
 
@@ -785,13 +784,6 @@ const createStyles = (colors, isDarkMode) =>
       fontFamily: "PawPath-Regular",
       fontSize: 12,
       color: isDarkMode ? colors.text : "#555",
-    },
-
-    activityTitle: {
-      fontFamily: "PawPath-SemiBold",
-      fontSize: 16,
-      color: colors.text,
-      marginBottom: 4,
     },
 
     activityLocationRow: {
@@ -807,12 +799,12 @@ const createStyles = (colors, isDarkMode) =>
       color: isDarkMode ? colors.text : "#555",
     },
 
-    // Memory photo
     activityImage: {
-      width: "100%",
-      height: 210,
+      width: "auto",
+      height: 200,
     },
 
+    // Memory photo
     activityImagePlaceholder: {
       width: "100%",
       height: 180,
@@ -862,7 +854,7 @@ const createStyles = (colors, isDarkMode) =>
       lineHeight: 18,
     },
 
-    createMemoryButton: {
+    logActivityButton: {
       backgroundColor: colors.green,
       paddingHorizontal: 18,
       paddingVertical: 9,
@@ -870,7 +862,7 @@ const createStyles = (colors, isDarkMode) =>
       marginTop: 5,
     },
 
-    createMemoryText: {
+    logActivityText: {
       fontFamily: "PawPath-Regular",
       fontSize: 11,
       color: colors.cardText,
