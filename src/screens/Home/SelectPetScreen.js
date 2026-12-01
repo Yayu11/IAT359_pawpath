@@ -252,12 +252,6 @@ const createStyles = (colors, isDarkMode) =>
     },
 
     // Button container
-    itemContainer: {
-      flex: 1,
-    },
-    content: {
-      paddingBottom: 20,
-    },
     buttonContainer: {
       gap: 12,
     },

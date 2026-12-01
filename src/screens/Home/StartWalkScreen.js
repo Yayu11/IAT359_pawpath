@@ -68,7 +68,6 @@ export default function StartWalkScreen({ navigation }) {
 
   // --------------------------------------------------
   // Map feature
-
   // Request location permissions and get current physical position
   useEffect(() => {
     (async () => {
@@ -95,6 +94,7 @@ export default function StartWalkScreen({ navigation }) {
     })();
   }, []);
 
+  // check current location and move camera to user's position
   const goToCurrentLocation = () => {
     if (currentLocation) {
       mapRef.current?.animateCamera(
@@ -110,42 +110,12 @@ export default function StartWalkScreen({ navigation }) {
     }
   };
 
-  // Convert the text address in 'searchLocation' into coordinates
-  // Animate the map to that location
-  async function performSearch() {
-    try {
-      // Fetch geocoding data from Google
-      const json = await Geocoder.from(searchLocation);
-      const location = json.results[0].geometry.location;
-
-      const searchedLocation = {
-        latitude: location.lat,
-        longitude: location.lng,
-        latitudeDelta: 0.1,
-        longitudeDelta: 0.1,
-      };
-
-      // Move the camera to the new coordinates
-      mapRef.current?.animateCamera(
-        {
-          center: {
-            latitude: searchedLocation.latitude,
-            longitude: searchedLocation.longitude,
-          },
-          zoom: 15,
-        },
-        { duration: 2000 },
-      );
-    } catch (error) {
-      console.warn("Geocoding Error:", error);
-    }
-  }
-
   // --------------------------------------------------
   // Duration Timer
+  // run timer
   useEffect(() => {
     let interval;
-
+    // run interval every 1 sec
     if (isRunning) {
       interval = setInterval(() => {
         setSeconds((prev) => prev + 1);
@@ -155,6 +125,7 @@ export default function StartWalkScreen({ navigation }) {
     return () => clearInterval(interval);
   }, [isRunning]);
 
+  // convert seconds to timer format
   const formatTime = (totalSeconds) => {
     const hours = Math.floor(totalSeconds / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -171,16 +142,17 @@ export default function StartWalkScreen({ navigation }) {
     Accelerometer.setUpdateInterval(100);
 
     const accelSub = Accelerometer.addListener((event) => {
-      // Calculate total acceleration
+      // Calculate total acceleration along axes
       const currentMagnitude = Math.sqrt(
         event.x * event.x + event.y * event.y + event.z * event.z,
       );
-
+      // Detect any movement changes
       const movement = Math.abs(currentMagnitude - previousMagnitude.current);
 
       const stepThreshold = 0.15;
       const currentTime = Date.now();
 
+      // count step based on movement and timing
       if (
         movement > stepThreshold &&
         !threshold.current &&
@@ -217,7 +189,7 @@ export default function StartWalkScreen({ navigation }) {
   };
 
   // --------------------------------------------------
-  // Open Camera Function
+  // Open Camera Function based on lecture demo
   const handleOpenCamera = async () => {
     try {
       let result = permission;
@@ -238,11 +210,10 @@ export default function StartWalkScreen({ navigation }) {
     }
   };
 
-  // Change cameras front and back
+  // Change front and back camera view
   const toggleCamera = () =>
     setFacing((current) => (current === "back" ? "front" : "back"));
 
-  // Function to take picture
   async function takePicture() {
     if (!cameraRef.current || !isCameraReady) {
       return;

@@ -613,7 +613,7 @@ export default function ProfileScreen({ navigation }) {
       <View style={styles.logSectionHeader}>
         <Text style={styles.sectionTitle}>Logged Activities</Text>
       </View>
-
+      {/* Add placeholder if no activity is logged*/}
       {loggedActivities.length === 0 ? (
         <View style={styles.emptyActivityCard}>
           <Ionicons
@@ -643,6 +643,7 @@ export default function ProfileScreen({ navigation }) {
           </Pressable>
         </View>
       ) : (
+        //show logged activity
         loggedActivities.map((activity) => (
           <View key={activity.id} style={styles.activityCard}>
             <View style={styles.activityInfo}>
