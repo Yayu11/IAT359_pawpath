@@ -31,7 +31,6 @@ export default function StartWalkScreen({ navigation }) {
   // Appearance
   const { colors, isDarkMode } = useTheme();
   const styles = createStyles(colors, isDarkMode);
-
   const apiKey = process.env.EXPO_PUBLIC_API_KEY;
 
   // Camera State Management
@@ -45,8 +44,6 @@ export default function StartWalkScreen({ navigation }) {
 
   // Map State Management
   const [currentLocation, setCurrentLocation] = useState(null);
-
-  // const [traceRoute, setTraceRoute] = useState([]);
 
   // Initialize Geocoder with Google Maps API Key
   Geocoder.init(apiKey);
@@ -253,10 +250,13 @@ export default function StartWalkScreen({ navigation }) {
     try {
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.8,
-        mute: true,
+        shutterSound: false,
       });
 
-      if (photo?.uri) return;
+      if (!photo?.uri) {
+        console.log("No photo was captured.");
+        return;
+      }
 
       //Create camera folder if needed
       await FileSystem.makeDirectoryAsync(CAMERA_FOLDER, {
@@ -277,19 +277,11 @@ export default function StartWalkScreen({ navigation }) {
       });
       console.log("Photo copied to PawPath:", savedCameraUri);
 
-      // Add photo to gallery screen
-      setGalleryPhotos((previousPhotos) => [savedCameraUri, ...previousPhotos]);
-
       const permissionResult = await MediaLibrary.requestPermissionsAsync(
         true,
         ["photo"],
       );
       console.log("Photo library permission:", permissionResult);
-
-      if (!permissionResult.granted) {
-        Alert.alert("Permission Required");
-        return;
-      }
 
       const asset = await Asset.create(savedCameraUri);
       console.log("Photo saved to phone gallery:", asset);
@@ -297,6 +289,12 @@ export default function StartWalkScreen({ navigation }) {
       setGalleryPhotos((previousPhotos) => [savedCameraUri, ...previousPhotos]);
 
       addPhoto(savedCameraUri);
+
+      if (!permissionResult.granted) {
+        Alert.alert("Permission Required");
+      } else {
+        const asset = await Asset.create(savedCameraUri);
+      }
 
       setShowSuccessText(true);
 

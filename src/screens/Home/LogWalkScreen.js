@@ -8,10 +8,12 @@ import {
   Pressable,
   ScrollView,
   Image,
+  Modal,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import * as ImagePicker from "expo-image-picker";
+import * as FileSystem from "expo-file-system/legacy";
 
 import { useTheme } from "../../utils/ThemeContext";
 import { firebase_auth, db } from "../../firebaseConfig";
@@ -19,6 +21,9 @@ export default function LogWalkScreen({ navigation, route }) {
   // Appearance
   const { colors, isDarkMode } = useTheme();
   const styles = createStyles(colors, isDarkMode);
+
+  // Folder used only for photos taken with PawPath's camera
+  const CAMERA_FOLDER = `${FileSystem.documentDirectory}pawpath-camera/`;
 
   // Input field states
   const [title, setTitle] = useState("");
@@ -33,6 +38,7 @@ export default function LogWalkScreen({ navigation, route }) {
   const [showAppGallery, setShowAppGallery] = useState(false);
   const [galleryPhotos, setGalleryPhotos] = useState([]);
   const [galleryLoading, setGalleryLoading] = useState(false);
+  const [deletingUri, setDeletingUri] = useState(null);
 
   //  Determine whether this is Create or Edit mode
   const memoryId = route.params?.memoryId;
@@ -75,6 +81,139 @@ export default function LogWalkScreen({ navigation, route }) {
     }
   };
 
+  // async function pickImage() {
+  //   try {
+  //     const photoPermission =
+  //       await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+  //     if (!photoPermission.granted) {
+  //       Alert.alert(
+  //         "Permission Required",
+  //         "Please allow access to your photos.",
+  //       );
+  //       return;
+  //     }
+
+  //     const result = await ImagePicker.launchImageLibraryAsync({
+  //       mediaTypes: ["images"],
+  //       allowsEditing: true,
+  //       quality: 0.8,
+  //     });
+
+  //     if (!result.canceled && result.assets?.length > 0) {
+  //       setImageUri(result.assets[0].uri);
+  //     }
+  //   } catch (error) {
+  //     console.log("Image picker error:", error);
+  //     Alert.alert("Error", "Unable to select a photo.");
+  //   }
+  // }
+
+  // --------------------------------------------------
+  // Load saved photos from PawPath's camera folder
+  async function loadAppGallery() {
+    try {
+      setGalleryLoading(true);
+
+      // Check whether the camera folder exists
+      const folderInfo = await FileSystem.getInfoAsync(CAMERA_FOLDER);
+
+      if (!folderInfo.exists) {
+        setGalleryPhotos([]);
+        return;
+      }
+
+      // Retrieve filenames saved in the camera folder
+      const filenames = await FileSystem.readDirectoryAsync(CAMERA_FOLDER);
+
+      // folder only contains PawPath camera photos
+      const photos = filenames
+        .sort((a, b) => b.localeCompare(a))
+        .map((name) => `${CAMERA_FOLDER}${name}`);
+
+      // Similar to setPhotos() in the lecture demo
+      setGalleryPhotos(photos);
+    } catch (error) {
+      console.log("Gallery loading error:", error);
+      Alert.alert("Error", "Unable to load PawPath Gallery.");
+    } finally {
+      setGalleryLoading(false);
+    }
+  }
+
+  // --------------------------------------------------
+  //Open PawPath Gallery
+  async function openAppGallery() {
+    setShowPhotoMenu(false);
+
+    // Refresh photos whenever the gallery opens
+    await loadAppGallery();
+
+    setShowAppGallery(true);
+  }
+
+  //Select an existing photo from PawPath Gallery
+  function selectAppPhoto(uri) {
+    setImageUri(uri);
+    setShowAppGallery(false);
+  }
+
+  // --------------------------------------------------
+  // Delete a photo from PawPath Gallery
+  function deleteAppPhoto(uri) {
+    if (deletingUri) return;
+
+    // Only allow deletion from PawPath's camera folder
+    if (!uri.startsWith(CAMERA_FOLDER)) return;
+
+    Alert.alert(
+      "Delete Photo?",
+      "This photo will be permanently removed from PawPath Gallery. Saved memories will not be affected.",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              setDeletingUri(uri);
+
+              // Delete the actual photo from local storage
+              await FileSystem.deleteAsync(uri, {
+                idempotent: true,
+              });
+
+              // Remove the deleted photo from gallery state
+              setGalleryPhotos((previousPhotos) =>
+                previousPhotos.filter((photo) => photo !== uri),
+              );
+
+              // Clear the selected photo if it was deleted
+              setImageUri((currentUri) =>
+                currentUri === uri ? null : currentUri,
+              );
+            } catch (error) {
+              console.log("Delete photo error:", error);
+              Alert.alert("Error", "Unable to delete the photo.");
+            } finally {
+              setDeletingUri(null);
+            }
+          },
+        },
+      ],
+    );
+  }
+
+  // Show photo source options
+  function showPhotoOptions() {
+    setShowPhotoMenu(true);
+  }
+
+  // --------------------------------------------------
+  // Select a photo from the phone's photo library
   async function pickImage() {
     try {
       const photoPermission =
@@ -150,7 +289,7 @@ export default function LogWalkScreen({ navigation, route }) {
           />
           {/* Add photo */}
           <Text style={styles.inputLabel}>Create a Stamp</Text>
-          <Pressable style={styles.imageBox} onPress={pickImage}>
+          <Pressable style={styles.imageBox} onPress={showPhotoOptions}>
             {imageUri ? (
               <Image
                 source={{ uri: imageUri }}
@@ -187,6 +326,126 @@ export default function LogWalkScreen({ navigation, route }) {
           </View>
         </View>
       </View>
+      {/*Photo source menu */}
+      <Modal
+        visible={showPhotoMenu}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowPhotoMenu(false)}
+      >
+        <View style={styles.overlay}>
+          <View style={styles.dialog}>
+            <Text style={styles.dialogTitle}>
+              {isEditing ? "Change Photo" : "Add Photo"}
+            </Text>
+
+            {/* Phone photo library */}
+            <Pressable
+              style={styles.optionRow}
+              onPress={() => {
+                setShowPhotoMenu(false);
+                pickImage();
+              }}
+            >
+              <Ionicons
+                name="images-outline"
+                size={22}
+                color={isDarkMode ? colors.text : "#222"}
+              />
+              <Text style={styles.optionText}>Phone Photo Library</Text>
+            </Pressable>
+
+            {/* PawPath Gallery */}
+            <Pressable style={styles.optionRow} onPress={openAppGallery}>
+              <Ionicons
+                name="albums-outline"
+                size={22}
+                color={isDarkMode ? colors.text : "#222"}
+              />
+              <Text style={styles.optionText}>PawPath Gallery</Text>
+            </Pressable>
+
+            {/* Cancel */}
+            <Pressable
+              style={styles.cancelOption}
+              onPress={() => setShowPhotoMenu(false)}
+            >
+              <Text style={styles.optionText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* PawPath Gallery based on lecture demo */}
+      <Modal
+        visible={showAppGallery}
+        animationType="slide"
+        onRequestClose={() => setShowAppGallery(false)}
+      >
+        <View style={styles.galleryContainer}>
+          {/* Gallery header */}
+          <View style={styles.galleryHeader}>
+            <Text style={styles.galleryTitle}>PawPath Gallery</Text>
+
+            <Pressable onPress={() => setShowAppGallery(false)}>
+              <Ionicons
+                name="close"
+                size={27}
+                color={isDarkMode ? colors.text : "#222"}
+              />
+            </Pressable>
+          </View>
+
+          {/* Conditional rendering from lecture demo */}
+          {galleryLoading ? (
+            <Text style={styles.galleryMessage}>Loading photos...</Text>
+          ) : galleryPhotos.length === 0 ? (
+            <View style={styles.emptyGallery}>
+              <Ionicons
+                name="images-outline"
+                size={45}
+                color={isDarkMode ? colors.text : "#777"}
+              />
+
+              <Text style={styles.galleryMessage}>
+                No photos yet. Take a photo using PawPath Camera!
+              </Text>
+            </View>
+          ) : (
+            <ScrollView contentContainerStyle={styles.galleryGrid}>
+              {/* .map() approach from lecture demo */}
+              {galleryPhotos.map((uri) => (
+                <View key={uri} style={styles.galleryCell}>
+                  {/* Select photo */}
+                  <Pressable
+                    style={styles.galleryPhotoButton}
+                    onPress={() => selectAppPhoto(uri)}
+                    disabled={deletingUri !== null}
+                    accessibilityLabel="Select photo"
+                  >
+                    <Image source={{ uri }} style={styles.galleryImage} />
+                  </Pressable>
+
+                  {/* Delete photo */}
+                  <Pressable
+                    style={styles.deletePhotoButton}
+                    onPress={() => deleteAppPhoto(uri)}
+                    disabled={deletingUri !== null}
+                    accessibilityRole="button"
+                    accessibilityLabel="Delete photo"
+                  >
+                    {deletingUri === uri ? (
+                      <ActivityIndicator size="small" color="#FFF" />
+                    ) : (
+                      <Ionicons name="trash-outline" size={18} color="#FFF" />
+                    )}
+                  </Pressable>
+                </View>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      </Modal>
     </ScrollView>
   );
 }

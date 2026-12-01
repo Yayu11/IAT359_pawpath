@@ -95,11 +95,16 @@ export default function HomeScreen({ navigation }) {
     return "partly-sunny";
   };
 
-  // Fetch weather data using coordinates
+  // --------------------------------------------------
+  // Get wether API (adapted from lecture demo)
+  // Use coordinates to fetch weather
   async function fetchWeather() {
     const username = process.env.EXPO_PUBLIC_USERNAME;
 
     try {
+      setLoading(true);
+      setError(null);
+
       const response = await fetch(
         `http://api.geonames.org/findNearByWeatherJSON?lat=49.19&lng=-123.17&username=${username}`,
       );
@@ -325,7 +330,7 @@ export default function HomeScreen({ navigation }) {
 
       {/* Display weather information */}
       <View style={styles.headerInfoContainer}>
-        <View style={styles.weatherCard}>
+        <View style={styles.weatherContent}>
           {loading ? (
             // Display while weather data is loading
             <View style={styles.weatherStatus}>
@@ -347,14 +352,14 @@ export default function HomeScreen({ navigation }) {
               </Text>
             </View>
           ) : weather ? (
-            // Display actual weather information
-            <>
+            // Display current weather information
+            <View style={styles.weatherIcon}>
               <Ionicons
                 name={getWeatherIcon(weather.clouds)}
                 size={30}
                 color="#CFE5FD"
+                style={styles.weatherIconImage}
               />
-
               <View style={styles.weatherInfo}>
                 <Text style={styles.tempText}>{weather.temperature}°C</Text>
 
@@ -366,7 +371,7 @@ export default function HomeScreen({ navigation }) {
                   Wind Speed: {weather.windSpeed} m/s
                 </Text>
               </View>
-            </>
+            </View>
           ) : null}
         </View>
 
@@ -584,7 +589,6 @@ const createStyles = (colors, isDarkMode) =>
       color: colors.text,
       marginTop: 15,
       marginBottom: 20,
-      marginLeft: 10,
     },
 
     headerInfoContainer: {
@@ -645,14 +649,18 @@ const createStyles = (colors, isDarkMode) =>
     // Weather styling
 
     weatherCard: {
-      flex: 1,
       flexDirection: "column",
+      justifyContent: "center",
       backgroundColor: colors.background,
       marginLeft: 10,
     },
 
     weatherInfo: {
       flex: 1,
+    },
+
+    weatherIcon: {
+      bottom: 10,
     },
 
     // Weather loading and error styling
@@ -662,12 +670,6 @@ const createStyles = (colors, isDarkMode) =>
       alignItems: "flex-start",
       gap: 8,
       paddingBottom: 15,
-    },
-
-    cityText: {
-      fontSize: 14,
-      fontFamily: "PawPath-Medium",
-      color: colors.text,
     },
 
     tempText: {

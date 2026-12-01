@@ -86,7 +86,13 @@ function ProtectedLayout() {
         },
       })}
     >
-      <Tab.Screen name="Home" component={HomeStack} />
+      <Tab.Screen
+        name="Home"
+        component={HomeStack}
+        options={{
+          popToTopOnBlur: true,
+        }}
+      />
 
       <Tab.Screen
         name="Map"
