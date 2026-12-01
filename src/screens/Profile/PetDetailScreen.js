@@ -120,9 +120,9 @@ export default function PetDetailScreen({ route, navigation }) {
     { label: "Breed", value: pet.breed || "-" },
     { label: "Age", value: calculateAge(pet.birthday) },
     { label: "Sex", value: pet.sex || "-" },
-    { label: "Walks per day", value: "1.5" },
-    { label: "Total Activity", value: "1000" },
-    { label: "Avg. Walk", value: "35mins" },
+    // { label: "Walks per day", value: "1.5" },
+    // { label: "Total Activity", value: "1000" },
+    // { label: "Avg. Walk", value: "35mins" },
   ];
 
   return (
@@ -247,15 +247,13 @@ const createStyles = (colors, isDarkMode) =>
     // Information grid
 
     statsGrid: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      justifyContent: "space-between",
       rowGap: 10,
       marginTop: 28,
     },
 
     statCard: {
-      width: "31.5%",
+      // width: "31.5%",
+      flex: 1,
       height: 78,
       backgroundColor: colors.green,
       borderRadius: 10,
@@ -267,7 +265,7 @@ const createStyles = (colors, isDarkMode) =>
     // Keep dark text on green cards for readability
     statLabel: {
       fontFamily: "PawPath-SemiBold",
-      fontSize: 11,
+      fontSize: 15,
       color: colors.cardText,
       textAlign: "center",
       marginBottom: 8,
@@ -275,7 +273,7 @@ const createStyles = (colors, isDarkMode) =>
 
     statValue: {
       fontFamily: "PawPath-Regular",
-      fontSize: 12,
+      fontSize: 14,
       color: "#555",
       textAlign: "center",
     },
