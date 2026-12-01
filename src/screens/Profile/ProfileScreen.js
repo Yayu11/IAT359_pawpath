@@ -677,7 +677,11 @@ export default function ProfileScreen({ navigation }) {
 
               {activity.createdAt && (
                 <Text style={styles.activityDate}>
-                  {activity.createdAt.toDate().toLocaleDateString()}
+                  {activity.createdAt.toDate().toLocaleDateString("en-CA", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
                 </Text>
               )}
             </View>
