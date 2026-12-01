@@ -194,11 +194,12 @@ const createStyles = (colors, isDarkMode) =>
 
     emptyPetCard: {
       backgroundColor: colors.green,
-      borderRadius: 6,
+      borderRadius: 12,
       height: 125,
       justifyContent: "center",
       alignItems: "center",
       gap: 9,
+      marginBottom: 15,
     },
 
     addPetText: {
