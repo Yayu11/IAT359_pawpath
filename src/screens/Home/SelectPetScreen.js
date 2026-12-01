@@ -51,8 +51,16 @@ export default function SelectPetScreen({ navigation }) {
     }, [loadPets]),
   );
 
+  // Navigate to Add Pet screen
+  function openAddPet() {
+    navigation.navigate("Profile", {
+      screen: "PetForm",
+      // navigation.navigate("PetForm");
+    });
+  }
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.itemContainer}>
       <View style={styles.container}>
         <View style={styles.header}>
           <Pressable
@@ -69,36 +77,52 @@ export default function SelectPetScreen({ navigation }) {
           <Text style={styles.title}>Select your Pet</Text>
         </View>
 
-        {/* Display pets  */}
-        {pets.map((pet) => (
-          <Pressable
-            key={pet.id}
-            style={[
-              styles.petCard,
-              (selectedPet === pet.id || selectedPet === "ALL") &&
-                styles.selectedPetCard,
-            ]}
-            onPress={() =>
-              setSelectedPet(selectedPet === pet.id ? null : pet.id)
-            }
-          >
-            {pet.photo_uri ? (
-              <Image source={{ uri: pet.photo_uri }} style={styles.petPhoto} />
-            ) : (
-              <View style={styles.petPhotoPlaceholder}>
-                <Image
-                  source={require("../../../assets/img/dog_icon.png")}
-                  style={styles.dogIcon}
-                  resizeMode="contain"
-                />
-              </View>
-            )}
+        {/* Display pets or placeholder if empty */}
+        {pets.length === 0 ? (
+          <Pressable style={styles.emptyPetCard} onPress={openAddPet}>
+            <Image
+              source={require("../../../assets/img/dog_icon.png")}
+              style={styles.dogIcon}
+              resizeMode="contain"
+            />
 
-            <View style={styles.petInfo}>
-              <Text style={styles.petName}>{pet.name}</Text>
-            </View>
+            <Text style={styles.addPetText}>Add your Pet Profile</Text>
           </Pressable>
-        ))}
+        ) : (
+          // Display saved pet profiles from SQLite
+          pets.map((pet) => (
+            <Pressable
+              key={pet.id}
+              style={[
+                styles.petCard,
+                (selectedPet === pet.id || selectedPet === "ALL") &&
+                  styles.selectedPetCard,
+              ]}
+              onPress={() =>
+                setSelectedPet(selectedPet === pet.id ? null : pet.id)
+              }
+            >
+              {pet.photo_uri ? (
+                <Image
+                  source={{ uri: pet.photo_uri }}
+                  style={styles.petPhoto}
+                />
+              ) : (
+                <View style={styles.petPhotoPlaceholder}>
+                  <Image
+                    source={require("../../../assets/img/dog_icon.png")}
+                    style={styles.dogIcon}
+                    resizeMode="contain"
+                  />
+                </View>
+              )}
+
+              <View style={styles.petInfo}>
+                <Text style={styles.petName}>{pet.name}</Text>
+              </View>
+            </Pressable>
+          ))
+        )}
 
         {/* Select All and Start Walk buttons */}
         <View style={styles.buttonContainer}>
@@ -228,9 +252,13 @@ const createStyles = (colors, isDarkMode) =>
     },
 
     // Button container
-    buttonContainer: {
+    itemContainer: {
       flex: 1,
-      marginTop: "50%",
+    },
+    content: {
+      paddingBottom: 20,
+    },
+    buttonContainer: {
       gap: 12,
     },
 
