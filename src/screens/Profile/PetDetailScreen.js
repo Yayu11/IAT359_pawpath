@@ -120,9 +120,6 @@ export default function PetDetailScreen({ route, navigation }) {
     { label: "Breed", value: pet.breed || "-" },
     { label: "Age", value: calculateAge(pet.birthday) },
     { label: "Sex", value: pet.sex || "-" },
-    // { label: "Walks per day", value: "1.5" },
-    // { label: "Total Activity", value: "1000" },
-    // { label: "Avg. Walk", value: "35mins" },
   ];
 
   return (
@@ -252,7 +249,6 @@ const createStyles = (colors, isDarkMode) =>
     },
 
     statCard: {
-      // width: "31.5%",
       flex: 1,
       height: 78,
       backgroundColor: colors.green,
