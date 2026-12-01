@@ -549,8 +549,8 @@ export default function ProfileScreen({ navigation }) {
       {pets.length === 0 ? (
         <Pressable style={styles.emptyPetCard} onPress={openAddPet}>
           <Image
-            source={require("../../../assets/img/cat.png")}
-            style={styles.catIcon}
+            source={require("../../../assets/img/dog_icon.png")}
+            style={styles.dogIcon}
             resizeMode="contain"
           />
 
@@ -924,7 +924,7 @@ const createStyles = (colors, isDarkMode) =>
 
     emptyPetCard: {
       backgroundColor: colors.green,
-      borderRadius: 6,
+      borderRadius: 12,
       height: 125,
       justifyContent: "center",
       alignItems: "center",

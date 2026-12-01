@@ -40,15 +40,9 @@ export default function LogWalkScreen({ navigation, route }) {
   const [galleryLoading, setGalleryLoading] = useState(false);
   const [deletingUri, setDeletingUri] = useState(null);
 
-  //  Determine whether this is Create or Edit mode
-  const memoryId = route.params?.memoryId;
-  const isEditing = Boolean(memoryId);
-
-  // Camera States
-  const [showCamera, setShowCamera] = useState(false);
-
   const user = firebase_auth.currentUser;
 
+  // Save user's walk log information into Firestore
   const saveActivity = async () => {
     if (!user) {
       Alert.alert("Error", "Please log in.");
@@ -80,34 +74,6 @@ export default function LogWalkScreen({ navigation, route }) {
       Alert.alert("Error", "Unable to save your activity.");
     }
   };
-
-  // async function pickImage() {
-  //   try {
-  //     const photoPermission =
-  //       await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-  //     if (!photoPermission.granted) {
-  //       Alert.alert(
-  //         "Permission Required",
-  //         "Please allow access to your photos.",
-  //       );
-  //       return;
-  //     }
-
-  //     const result = await ImagePicker.launchImageLibraryAsync({
-  //       mediaTypes: ["images"],
-  //       allowsEditing: true,
-  //       quality: 0.8,
-  //     });
-
-  //     if (!result.canceled && result.assets?.length > 0) {
-  //       setImageUri(result.assets[0].uri);
-  //     }
-  //   } catch (error) {
-  //     console.log("Image picker error:", error);
-  //     Alert.alert("Error", "Unable to select a photo.");
-  //   }
-  // }
 
   // --------------------------------------------------
   // Load saved photos from PawPath's camera folder

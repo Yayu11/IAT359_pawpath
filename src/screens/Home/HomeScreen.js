@@ -40,20 +40,17 @@ export default function HomeScreen({ navigation }) {
 
   const user = firebase_auth.currentUser;
 
-  // --------------------------------------------------
   // Weather states
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // --------------------------------------------------
   // Nearby places states
   const [places, setPlaces] = useState([]);
   const [searchCenter, setSearchCenter] = useState(null);
   const [loadingPlaces, setLoadingPlaces] = useState(true);
   const [placesError, setPlacesError] = useState("");
 
-  // --------------------------------------------------
   // Favourite states
   const [savedIds, setSavedIds] = useState([]);
   const [loadingFavourites, setLoadingFavourites] = useState(true);
@@ -96,7 +93,7 @@ export default function HomeScreen({ navigation }) {
   };
 
   // --------------------------------------------------
-  // Get wether API (adapted from lecture demo)
+  // Get weather API (adapted from lecture demo)
   // Use coordinates to fetch weather
   async function fetchWeather() {
     const username = process.env.EXPO_PUBLIC_USERNAME;

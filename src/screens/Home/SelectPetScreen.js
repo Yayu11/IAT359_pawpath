@@ -44,6 +44,7 @@ export default function SelectPetScreen({ navigation }) {
     }
   }, [user?.uid]);
 
+  // Display pets on screen
   useFocusEffect(
     useCallback(() => {
       loadPets();
@@ -68,7 +69,7 @@ export default function SelectPetScreen({ navigation }) {
           <Text style={styles.title}>Select your Pet</Text>
         </View>
 
-        {/* Display pets */}
+        {/* Display pets  */}
         {pets.map((pet) => (
           <Pressable
             key={pet.id}
@@ -86,8 +87,8 @@ export default function SelectPetScreen({ navigation }) {
             ) : (
               <View style={styles.petPhotoPlaceholder}>
                 <Image
-                  source={require("../../../assets/img/cat.png")}
-                  style={styles.catIcon}
+                  source={require("../../../assets/img/dog_icon.png")}
+                  style={styles.dogIcon}
                   resizeMode="contain"
                 />
               </View>
@@ -204,7 +205,7 @@ const createStyles = (colors, isDarkMode) =>
       backgroundColor: colors.greenPlaceholder,
     },
 
-    catIcon: {
+    dogIcon: {
       width: 80,
       height: 80,
     },
