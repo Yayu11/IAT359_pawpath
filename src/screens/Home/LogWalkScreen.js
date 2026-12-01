@@ -40,6 +40,10 @@ export default function LogWalkScreen({ navigation, route }) {
   const [galleryLoading, setGalleryLoading] = useState(false);
   const [deletingUri, setDeletingUri] = useState(null);
 
+  //  Determine whether this is Create or Edit mod
+  const memoryId = route.params?.memoryId;
+  const isEditing = Boolean(memoryId);
+
   const user = firebase_auth.currentUser;
 
   // Save user's walk log information into Firestore
@@ -422,6 +426,7 @@ const createStyles = (colors, isDarkMode) =>
   StyleSheet.create({
     container: {
       flex: 1,
+      padding: 20,
       backgroundColor: colors.background,
     },
 
@@ -432,11 +437,6 @@ const createStyles = (colors, isDarkMode) =>
       paddingBottom: 40,
     },
 
-    container: {
-      flex: 1,
-      padding: 20,
-      backgroundColor: "#fff",
-    },
     title: {
       fontSize: 20,
       fontFamily: "PawPath-Bold",
