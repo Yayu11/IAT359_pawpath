@@ -239,9 +239,9 @@ export default function StartWalkScreen({ navigation }) {
         .toString(36)
         .slice(2, 8)}.jpg`;
 
+      // Save photo into shared PawPath Gallery folder
       const savedCameraUri = `${CAMERA_FOLDER}${fileName}`;
 
-      // Save photo into shared PawPath Gallery folder
       await FileSystem.copyAsync({
         from: photo.uri,
         to: savedCameraUri,

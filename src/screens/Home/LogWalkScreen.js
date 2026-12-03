@@ -12,11 +12,12 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { firebase_auth, db } from "../../firebaseConfig";
+
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
-
 import { useTheme } from "../../utils/ThemeContext";
-import { firebase_auth, db } from "../../firebaseConfig";
+
 export default function LogWalkScreen({ navigation, route }) {
   // Appearance
   const { colors, isDarkMode } = useTheme();
